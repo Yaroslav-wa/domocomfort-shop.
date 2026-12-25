@@ -38,7 +38,7 @@ for offer in root.findall(".//offer"):
     if drop_price <= 0:
         continue
 
-    sell_price = int(round(max(drop_price * 1.25, drop_price + 60)))
+    sell_price = int(round(max(drop_price * 1.45, drop_price + 100)))
     cat_el = offer.find("categoryId")
     cat_name = cats.get((cat_el.text or "").strip(), "Інше") if cat_el is not None else "Інше"
     pic_el = offer.find("picture")
