@@ -5,7 +5,6 @@ req = urllib.request.Request(XML_URL, headers={"User-Agent": "Mozilla/5.0"})
 root = ET.fromstring(urllib.request.urlopen(req, timeout=60).read())
 
 wh_map = {}
-xlsx_headers = []
 if os.path.exists("warehouses.xlsx"):
     try:
         with zipfile.ZipFile("warehouses.xlsx") as z:
@@ -31,15 +30,16 @@ if os.path.exists("warehouses.xlsx"):
                 rows.append(vals)
             if rows:
                 hdr = rows[0]
-                xlsx_headers = list(hdr.values())
-                id_col = next((k for k, v in hdr.items() if any(w in v.lower() for w in ["код", "артикул", "id", "sku"])), "")
-                wh_col = next((k for k, v in hdr.items() if any(w in v.lower() for w in ["склад", "постачальник", "поставщик", "warehouse", "supplier", "бренд", "vendor"])), "")
-                if id_col and wh_col:
+                id_cols = [k for k, v in hdr.items() if v.strip() in ["Ідентифікатор_товару", "Код_товару", "Унікальний_ідентифікатор"]]
+                wh_col = next((k for k, v in hdr.items() if v.strip() in ["Назва_підрозділу", "Особисті_нотатки", "Виробник"]), "")
+                if id_cols and wh_col:
                     for r in rows[1:]:
-                        cid = str(r.get(id_col, "")).strip()
                         cwh = str(r.get(wh_col, "")).strip()
-                        if cid and cwh:
-                            wh_map[cid] = cwh
+                        if cwh:
+                            for ic in id_cols:
+                                cid = str(r.get(ic, "")).strip()
+                                if cid:
+                                    wh_map[cid] = cwh
     except Exception as e:
         print("XLSX read error:", e)
 
@@ -126,4 +126,4 @@ if len(new_list) > 500:
     with open("sw.js", "w", encoding="utf-8") as f:
         f.write(sw_code)
 
-print("Товарів:", len(new_list), "| Складів із warehouses.xlsx:", len(set(wh_map.values())), "| Колонки:", xlsx_headers)
+print("Товарів:", len(new_list), "| Складів:", sorted(list(set(wh_map.values()))))
