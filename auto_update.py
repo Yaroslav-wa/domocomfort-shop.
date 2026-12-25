@@ -1,8 +1,6 @@
 ﻿import urllib.request, xml.etree.ElementTree as ET, json, re, time, os
 
-XML_URL = "https://opt-drop"
-print("Завантажую прайс Opt Drop...")
-req = urllib.request.Request(XML_URL, headers={"User-Agent": "Mozilla/5.0"})
+XML_URL = "https://opt-drop.com/storage/xml/opt-drop-uk.xml"
 root = ET.fromstring(urllib.request.urlopen(req, timeout=45).read())
 
 cats = {}
@@ -16,9 +14,9 @@ if os.path.exists("products.js"):
     with open("products.js", "r", encoding="utf-8") as f:
         txt = f.read()
     try:
-        arr = json.loads(txt[txt.find("["):].rstrip(" ;\n\r"))
+        arr = json.loads(txt[txt.find("["):].rstrip(" ;\n\r")
         for item in arr:
-            old_products[str(item.get("id"))] = item
+            old_products[str(item.get("id")] = item
     except Exception:
         pass
 
@@ -57,8 +55,8 @@ for offer in root.findall(".//offer"):
     warehouse = f"Склад: {vendor}" if vendor else "Склад: Основний склад"
 
     old = old_products.get(oid, {})
-    final_name = old.get("name") if old.get("name") and re.search(r"[іїєґІЇЄҐ]", old.get("name", "")) else name
-    final_desc = old.get("description") if old.get("description") and re.search(r"[іїєґІЇЄҐ]", old.get("description", "")) else desc
+    final_name = old.get("name") if old.get("name") and re.search(r"[іїєґІЇЄҐ]", old.get("name", "") else name
+    final_desc = old.get("description") if old.get("description") and re.search(r"[іїєґІЇЄҐ]", old.get("description", "") else desc
 
     new_list.append({
         "id": oid,
@@ -92,4 +90,12 @@ self.addEventListener('fetch', e => {
 });
 """)
     print("Успішно оновлено товарів:", len(new_list))
+
+
+
+
+
+
+
+
 
