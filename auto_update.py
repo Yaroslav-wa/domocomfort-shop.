@@ -6,6 +6,7 @@ req = urllib.request.Request(XML_URL, headers={"User-Agent": "Mozilla/5.0"})
 root = ET.fromstring(urllib.request.urlopen(req, timeout=60).read())
 
 wh_map = {}
+xlsx_headers = []
 try:
     xreq = urllib.request.Request(XLSX_URL, headers={"User-Agent": "Mozilla/5.0"})
     xdata = urllib.request.urlopen(xreq, timeout=60).read()
@@ -32,8 +33,9 @@ try:
             rows.append(vals)
         if rows:
             hdr = rows[0]
+            xlsx_headers = list(hdr.values())
             id_col = next((k for k, v in hdr.items() if any(w in v.lower() for w in ["код", "артикул", "id", "sku"])), "")
-            wh_col = next((k for k, v in hdr.items() if any(w in v.lower() for w in ["склад", "постачальник", "warehouse"])), "")
+            wh_col = next((k for k, v in hdr.items() if any(w in v.lower() for w in ["склад", "постачальник", "поставщик", "warehouse", "supplier", "бренд", "vendor"])), "")
             if id_col and wh_col:
                 for r in rows[1:]:
                     cid = str(r.get(id_col, "")).strip()
@@ -125,4 +127,5 @@ if len(new_list) > 500:
     )
     with open("sw.js", "w", encoding="utf-8") as f:
         f.write(sw_code)
-    print("Товарів:", len(new_list), "| Знайдено складів з XLSX:", len(set(wh_map.values())))
+
+print("XLSX_HEADERS:", xlsx_headers, "| Знайдено складів:", len(set(wh_map.values())))
