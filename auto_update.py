@@ -1,4 +1,4 @@
-import urllib.request, xml.etree.ElementTree as ET, json, re, time, os
+﻿import urllib.request, xml.etree.ElementTree as ET, json, re, time, os
 
 XML_URL = "https://opt-drop"
 print("Завантажую прайс Opt Drop...")
@@ -77,12 +77,12 @@ if len(new_list) > 500:
     v = int(time.time())
     with open("index.html", "r", encoding="utf-8") as f:
         html = f.read()
-    html = re.sub(r"products\.js(\?v=\d+)?", f"products.js?v={v}", html)
+    html = re.sub(r"products\.js(\?v=\d+)?", f"products.js?v='+str(v)+'", html)
     with open("index.html", "w", encoding="utf-8") as f:
         f.write(html)
 
     with open("sw.js", "w", encoding="utf-8") as f:
-        f.write(f"""const CACHE_NAME = 'domocomfort-{v}';
+        f.write("""const CACHE_NAME = 'domocomfort-'+str(v)+'';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k)))).then(() => self.clients.claim()));
@@ -92,3 +92,4 @@ self.addEventListener('fetch', e => {
 });
 """)
     print("Успішно оновлено товарів:", len(new_list))
+
