@@ -65,7 +65,7 @@ for offer in root.findall(".//offer"):
 
 if len(new_list) > 500:
     with open("products.js", "w", encoding="utf-8") as f:
-        f.write("const products = " + json.dumps(new_list, ensure_ascii=False) + ";\n")
+        f.write("const PRODUCTS = " + json.dumps(new_list, ensure_ascii=False) + ";\n")
     v = int(time.time())
     with open("index.html", "r", encoding="utf-8") as f:
         html = f.read()
