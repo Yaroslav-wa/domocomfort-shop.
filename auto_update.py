@@ -1,10 +1,47 @@
-import urllib.request, xml.etree.ElementTree as ET, json, re, time, os
+import urllib.request, xml.etree.ElementTree as ET, json, re, time, os, zipfile, io
 
 XML_URL = os.environ["XML_URL"]
+XLSX_URL = re.sub(r"\.xml(\?.*)?$", ".xlsx", XML_URL)
 req = urllib.request.Request(XML_URL, headers={"User-Agent": "Mozilla/5.0"})
 root = ET.fromstring(urllib.request.urlopen(req, timeout=60).read())
 
-WAREHOUSE_NAMES = {}
+wh_map = {}
+try:
+    xreq = urllib.request.Request(XLSX_URL, headers={"User-Agent": "Mozilla/5.0"})
+    xdata = urllib.request.urlopen(xreq, timeout=60).read()
+    with zipfile.ZipFile(io.BytesIO(xdata)) as z:
+        strings = []
+        if "xl/sharedStrings.xml" in z.namelist():
+            sroot = ET.fromstring(z.read("xl/sharedStrings.xml"))
+            for si in sroot.findall(".//{*}si"):
+                strings.append("".join(t.text or "" for t in si.findall(".//{*}t")))
+        sheet_name = sorted([n for n in z.namelist() if n.startswith("xl/worksheets/sheet")])[0]
+        sroot = ET.fromstring(z.read(sheet_name))
+        rows = []
+        for r in sroot.findall(".//{*}row"):
+            vals = {}
+            for c in r.findall("{*}c"):
+                ref = re.sub(r"\d+", "", c.get("r", ""))
+                v = c.find("{*}v")
+                t = c.get("t", "")
+                if v is not None and v.text is not None:
+                    vals[ref] = strings[int(v.text)] if t == "s" else v.text
+                else:
+                    it = c.find(".//{*}t")
+                    vals[ref] = it.text if it is not None and it.text else ""
+            rows.append(vals)
+        if rows:
+            hdr = rows[0]
+            id_col = next((k for k, v in hdr.items() if any(w in v.lower() for w in ["код", "артикул", "id", "sku"])), "")
+            wh_col = next((k for k, v in hdr.items() if any(w in v.lower() for w in ["склад", "постачальник", "warehouse"])), "")
+            if id_col and wh_col:
+                for r in rows[1:]:
+                    cid = str(r.get(id_col, "")).strip()
+                    cwh = str(r.get(wh_col, "")).strip()
+                    if cid and cwh:
+                        wh_map[cid] = cwh
+except Exception as e:
+    print("XLSX info:", e)
 
 cats = {}
 for c in root.findall(".//category"):
@@ -24,11 +61,12 @@ if os.path.exists("products.js"):
         pass
 
 new_list = []
-wh_examples = {}
 for offer in root.findall(".//offer"):
     if offer.get("available", "true") == "false":
         continue
     oid = str(offer.get("id") or "")
+    vcode_el = offer.find("vendorCode")
+    vcode = (vcode_el.text or "").strip() if vcode_el is not None else ""
     name_el = offer.find("name_ua") if offer.find("name_ua") is not None else offer.find("name")
     name = (name_el.text or "").strip() if name_el is not None else ""
     if not name:
@@ -49,11 +87,8 @@ for offer in root.findall(".//offer"):
     desc_el = offer.find("description_ua") if offer.find("description_ua") is not None else offer.find("description")
     desc = (desc_el.text or "").strip() if desc_el is not None else ""
 
-    m = re.search(r"/storage/products/(\d+)/", img)
-    wh_id = m.group(1) if m else "0"
-    if wh_id not in wh_examples:
-        wh_examples[wh_id] = name[:45]
-    warehouse = WAREHOUSE_NAMES.get(wh_id, f"Склад №{wh_id}" if wh_id != "0" else "Склад: Основний")
+    raw_wh = wh_map.get(oid) or wh_map.get(vcode) or ""
+    warehouse = raw_wh if raw_wh.lower().startswith("склад") else (f"Склад: {raw_wh}" if raw_wh else "Склад: Основний склад")
 
     old = old_products.get(oid, {})
     final_name = old.get("name") if old.get("name") and re.search(r"[іїєґІЇЄҐ]", old.get("name", "")) else name
@@ -90,6 +125,4 @@ if len(new_list) > 500:
     )
     with open("sw.js", "w", encoding="utf-8") as f:
         f.write(sw_code)
-
-for k, ex in sorted(wh_examples.items()):
-    print(f"WH_ID {k}: {ex}")
+    print("Товарів:", len(new_list), "| Знайдено складів з XLSX:", len(set(wh_map.values())))
