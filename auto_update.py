@@ -45,11 +45,26 @@ for offer in root.findall(".//offer"):
     img = (pic_el.text or "").strip() if pic_el is not None else ""
     desc_el = offer.find("description_ua") if offer.find("description_ua") is not None else offer.find("description")
     desc = (desc_el.text or "").strip() if desc_el is not None else ""
-    v_el = offer.find("vendor")
-    vendor = (v_el.text or "").strip() if v_el is not None else ""
-    warehouse = f"Склад: {vendor}" if vendor else "Склад: Основний склад"
 
+    wh_name = ""
+    for p in offer.findall("param"):
+        pname = (p.get("name") or "").lower()
+        if any(k in pname for k in ["склад", "постачальник", "поставщик", "warehouse", "supplier"]):
+            if p.text and p.text.strip():
+                wh_name = p.text.strip()
+                break
+    if not wh_name:
+        for tag in ["supplier", "warehouse", "vendor", "company"]:
+            el = offer.find(tag)
+            if el is not None and el.text and el.text.strip():
+                wh_name = el.text.strip()
+                break
     old = old_products.get(oid, {})
+    if not wh_name and old.get("warehouse") and "Основний" not in old.get("warehouse", ""):
+        warehouse = old.get("warehouse")
+    else:
+        warehouse = wh_name if wh_name.lower().startswith("склад") else (f"Склад: {wh_name}" if wh_name else "Склад: Основний склад")
+
     final_name = old.get("name") if old.get("name") and re.search(r"[іїєґІЇЄҐ]", old.get("name", "")) else name
     final_desc = old.get("description") if old.get("description") and re.search(r"[іїєґІЇЄҐ]", old.get("description", "")) else desc
 
