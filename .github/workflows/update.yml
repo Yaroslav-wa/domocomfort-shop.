@@ -15,9 +15,126 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python auto_update.py
-      - run: |
+      - name: Configure reliable DNS
+        run: |
+          echo -e "nameserver 8.8.8.8\nnameserver 1.1.1.1" | sudo tee /etc/resolv.conf
+      - name: Run cloud catalog update
+        run: |
+          python - << 'EOF'
+          import urllib.request, urllib.parse, xml.etree.ElementTree as ET, json, re, time, os
+
+          with open("auto_update.py", "r", encoding="utf-8") as f:
+              orig = f.read()
+          xml_url = re.search(r'XML_URL\s*=\s*["\']([^"\']+)["\']', orig).group(1)
+
+          sources = [
+              xml_url,
+              "https://allorigins.win" + urllib.parse.quote(xml_url, safe=""),
+              "https://corsproxy.io?" + urllib.parse.quote(xml_url, safe="")
+          ]
+
+          xml_data = None
+          for idx, src in enumerate(sources):
+              try:
+                  print(f"Спроба завантаження прайсу (канал {idx+1})...")
+                  req = urllib.request.Request(src, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
+                  data = urllib.request.urlopen(req, timeout=60).read()
+                  if b"<offer" in data:
+                      xml_data = data
+                      print("Прайс успішно завантажено!")
+                      break
+              except Exception as e:
+                  print(f"Канал {idx+1} недоступний:", e)
+
+          if not xml_data:
+              raise RuntimeError("Не вдалося завантажити прайс з жодного хмарного каналу")
+
+          root = ET.fromstring(xml_data)
+          cats = {}
+          for c in root.findall(".//category"):
+              cid = c.get("id")
+              if cid and c.text:
+                  cats[cid] = c.text.strip()
+
+          old_products = {}
+          if os.path.exists("products.js"):
+              with open("products.js", "r", encoding="utf-8") as f:
+                  txt = f.read()
+              try:
+                  arr = json.loads(txt[txt.find("["):].rstrip(" ;\n\r"))
+                  for item in arr:
+                      old_products[str(item.get("id"))] = item
+              except Exception:
+                  pass
+
+          new_list = []
+          for offer in root.findall(".//offer"):
+              if offer.get("available", "true") == "false":
+                  continue
+              oid = str(offer.get("id") or "")
+              name_el = offer.find("name_ua") if offer.find("name_ua") is not None else offer.find("name")
+              name = (name_el.text or "").strip() if name_el is not None else ""
+              if not name:
+                  continue
+              price_el = offer.find("price")
+              try:
+                  drop_price = float((price_el.text or "0").strip())
+              except Exception:
+                  drop_price = 0
+              if drop_price <= 0:
+                  continue
+
+              sell_price = int(round(max(drop_price * 1.25, drop_price + 60)))
+              cat_el = offer.find("categoryId")
+              cat_name = cats.get((cat_el.text or "").strip(), "Інше") if cat_el is not None else "Інше"
+              pic_el = offer.find("picture")
+              img = (pic_el.text or "").strip() if pic_el is not None else ""
+              desc_el = offer.find("description_ua") if offer.find("description_ua") is not None else offer.find("description")
+              desc = (desc_el.text or "").strip() if desc_el is not None else ""
+              v_el = offer.find("vendor")
+              vendor = (v_el.text or "").strip() if v_el is not None else ""
+              warehouse = f"Склад: {vendor}" if vendor else "Склад: Основний склад"
+
+              old = old_products.get(oid, {})
+              final_name = old.get("name") if old.get("name") and re.search(r"[іїєґІЇЄҐ]", old.get("name", "")) else name
+              final_desc = old.get("description") if old.get("description") and re.search(r"[іїєґІЇЄҐ]", old.get("description", "")) else desc
+
+              new_list.append({
+                  "id": oid,
+                  "name": final_name,
+                  "price": sell_price,
+                  "category": cat_name,
+                  "image": img,
+                  "description": final_desc,
+                  "warehouse": warehouse
+              })
+
+          if len(new_list) > 500:
+              with open("products.js", "w", encoding="utf-8") as f:
+                  f.write("const products = " + json.dumps(new_list, ensure_ascii=False) + ";\n")
+              v = int(time.time())
+              with open("index.html", "r", encoding="utf-8") as f:
+                  html = f.read()
+              html = re.sub(r"products\.js(\?v=\d+)?", f"products.js?v={v}", html)
+              with open("index.html", "w", encoding="utf-8") as f:
+                  f.write(html)
+              sw_code = (
+                  "const CACHE_NAME = 'domocomfort-" + str(v) + "';\n"
+                  "self.addEventListener('install', e => self.skipWaiting());\n"
+                  "self.addEventListener('activate', e => {\n"
+                  "  e.waitUntil(caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k)))).then(() => self.clients.claim()));\n"
+                  "});\n"
+                  "self.addEventListener('fetch', e => {\n"
+                  "  e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));\n"
+                  "});\n"
+              )
+              with open("sw.js", "w", encoding="utf-8") as f:
+                  f.write(sw_code)
+              print("Успішно оновлено товарів у хмарі:", len(new_list))
+          EOF
+      - name: Save updated catalog
+        run: |
           git config user.name "DomoComfort Bot"
           git config user.email "bot@domocomfort.local"
           git add products.js index.html sw.js
-          git diff --quiet && git diff --staged --quiet || (git commit -m "Auto-update catalog" && git push
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Auto-update catalog" && git push)
