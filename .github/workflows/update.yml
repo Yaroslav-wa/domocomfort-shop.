@@ -15,9 +15,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Configure reliable DNS
-        run: |
-          echo -e "nameserver 8.8.8.8\nnameserver 1.1.1.1" | sudo tee /etc/resolv.conf
       - name: Run cloud catalog update
         run: |
           python - << 'EOF'
@@ -25,26 +22,32 @@ jobs:
 
           with open("auto_update.py", "r", encoding="utf-8") as f:
               orig = f.read()
-          xml_url = re.search(r'XML_URL\s*=\s*["\']([^"\']+)["\']', orig).group(1)
+          xml_url = re.search(r'XML_URL\s*=\s*["\']([^"\']+)["\']', orig).group(1).strip()
 
-          sources = [
-              xml_url,
-              "https://allorigins.win" + urllib.parse.quote(xml_url, safe=""),
-              "https://corsproxy.io?" + urllib.parse.quote(xml_url, safe="")
-          ]
+          candidates = [xml_url]
+          if "://opt-drop/" in xml_url:
+              candidates.append(xml_url.replace("://opt-drop/", "://opt-drop.com"))
+              candidates.append(xml_url.replace("://opt-drop/", "://opt-drop.com.ua/"))
+
+          sources = []
+          for u in candidates:
+              enc = urllib.parse.quote(u, safe="")
+              sources.append(u)
+              sources.append("https://api." + "allorigins.win/raw?url=" + enc)
+              sources.append("https://api." + "codetabs.com" + enc)
 
           xml_data = None
           for idx, src in enumerate(sources):
               try:
-                  print(f"Спроба завантаження прайсу (канал {idx+1})...")
+                  print(f"Спроба каналу {idx+1}...")
                   req = urllib.request.Request(src, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
                   data = urllib.request.urlopen(req, timeout=60).read()
                   if b"<offer" in data:
                       xml_data = data
-                      print("Прайс успішно завантажено!")
+                      print(f"Прайс успішно завантажено через канал {idx+1}!")
                       break
               except Exception as e:
-                  print(f"Канал {idx+1} недоступний:", e)
+                  print(f"Канал {idx+1}:", type(e).__name__)
 
           if not xml_data:
               raise RuntimeError("Не вдалося завантажити прайс з жодного хмарного каналу")
