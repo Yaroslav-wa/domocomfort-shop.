@@ -4,6 +4,8 @@ XML_URL = os.environ["XML_URL"]
 req = urllib.request.Request(XML_URL, headers={"User-Agent": "Mozilla/5.0"})
 root = ET.fromstring(urllib.request.urlopen(req, timeout=60).read())
 
+WAREHOUSE_NAMES = {}
+
 cats = {}
 for c in root.findall(".//category"):
     cid = c.get("id")
@@ -22,6 +24,7 @@ if os.path.exists("products.js"):
         pass
 
 new_list = []
+wh_examples = {}
 for offer in root.findall(".//offer"):
     if offer.get("available", "true") == "false":
         continue
@@ -45,9 +48,12 @@ for offer in root.findall(".//offer"):
     img = (pic_el.text or "").strip() if pic_el is not None else ""
     desc_el = offer.find("description_ua") if offer.find("description_ua") is not None else offer.find("description")
     desc = (desc_el.text or "").strip() if desc_el is not None else ""
-    v_el = offer.find("vendor")
-    vendor = (v_el.text or "").strip() if v_el is not None else ""
-    warehouse = f"Склад: {vendor}" if vendor else "Склад: Основний склад"
+
+    m = re.search(r"/storage/products/(\d+)/", img)
+    wh_id = m.group(1) if m else "0"
+    if wh_id not in wh_examples:
+        wh_examples[wh_id] = name[:45]
+    warehouse = WAREHOUSE_NAMES.get(wh_id, f"Склад №{wh_id}" if wh_id != "0" else "Склад: Основний")
 
     old = old_products.get(oid, {})
     final_name = old.get("name") if old.get("name") and re.search(r"[іїєґІЇЄҐ]", old.get("name", "")) else name
@@ -85,6 +91,5 @@ if len(new_list) > 500:
     with open("sw.js", "w", encoding="utf-8") as f:
         f.write(sw_code)
 
-sample = ET.tostring(root.find(".//offer"), encoding="unicode") if root.find(".//offer") is not None else ""
-sample_clean = re.sub(r"<description[^>]*>.*?</description[^>]*>", "", sample, flags=re.S)[:900]
-print("SAMPLE_OFFER:", sample_clean)
+for k, ex in sorted(wh_examples.items()):
+    print(f"WH_ID {k}: {ex}")
