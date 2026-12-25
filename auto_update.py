@@ -22,6 +22,7 @@ if os.path.exists("products.js"):
         pass
 
 new_list = []
+warehouses_found = set()
 for offer in root.findall(".//offer"):
     if offer.get("available", "true") == "false":
         continue
@@ -47,24 +48,34 @@ for offer in root.findall(".//offer"):
     desc = (desc_el.text or "").strip() if desc_el is not None else ""
 
     wh_name = ""
-    for p in offer.findall("param"):
-        pname = (p.get("name") or "").lower()
-        if any(k in pname for k in ["склад", "постачальник", "поставщик", "warehouse", "supplier"]):
-            if p.text and p.text.strip():
-                wh_name = p.text.strip()
+    for attr_k, attr_v in offer.attrib.items():
+        if any(k in attr_k.lower() for k in ["sklad", "warehouse", "supplier", "vendor", "store"]):
+            if attr_v and attr_v.strip():
+                wh_name = attr_v.strip()
                 break
     if not wh_name:
-        for tag in ["supplier", "warehouse", "vendor", "company"]:
-            el = offer.find(tag)
-            if el is not None and el.text and el.text.strip():
-                wh_name = el.text.strip()
-                break
+        for child in offer:
+            tag_l = child.tag.lower()
+            pname_l = (child.get("name") or "").lower()
+            if any(k in tag_l or k in pname_l for k in ["склад", "постачальник", "поставщик", "sklad", "warehouse", "supplier", "vendor", "company", "store"]):
+                if child.text and child.text.strip():
+                    wh_name = child.text.strip()
+                    break
+    if not wh_name:
+        m = re.search(r"/sklad[_-]?(\d+)|/s(\d+)/|sklad(\d+)", img.lower())
+        if m:
+            num = next(g for g in m.groups() if g)
+            wh_name = f"Склад №{num}"
+        elif "-" in oid and oid.split("-")[0].isdigit():
+            wh_name = f"Склад №{oid.split('-')[0]}"
+
     old = old_products.get(oid, {})
     if not wh_name and old.get("warehouse") and "Основний" not in old.get("warehouse", ""):
         warehouse = old.get("warehouse")
     else:
         warehouse = wh_name if wh_name.lower().startswith("склад") else (f"Склад: {wh_name}" if wh_name else "Склад: Основний склад")
 
+    warehouses_found.add(warehouse)
     final_name = old.get("name") if old.get("name") and re.search(r"[іїєґІЇЄҐ]", old.get("name", "")) else name
     final_desc = old.get("description") if old.get("description") and re.search(r"[іїєґІЇЄҐ]", old.get("description", "")) else desc
 
@@ -99,4 +110,4 @@ if len(new_list) > 500:
     )
     with open("sw.js", "w", encoding="utf-8") as f:
         f.write(sw_code)
-    print("Успішно оновлено товарів:", len(new_list))
+    print("Успішно оновлено товарів:", len(new_list), "| Склади:", sorted(list(warehouses_found))[:15])
