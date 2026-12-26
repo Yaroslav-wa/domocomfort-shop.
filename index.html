@@ -655,8 +655,8 @@
                     <button onclick="changeQty(${i}, -1)" style="width:26px; height:26px; border-radius:7px; border:1px solid #cbd5e1; background:#f8fafc; color:#0f172a; font-size:14px; font-weight:800;">−</button>
                     <span style="font-size:13.5px; font-weight:800; min-width:18px; text-align:center; color:#0f172a;">${item.qty}</span>
                     <button onclick="changeQty(${i}, 1)" style="width:26px; height:26px; border-radius:7px; border:1px solid #cbd5e1; background:#f8fafc; color:#0f172a; font-size:14px; font-weight:800;">+</button>
-                    <button onclick="removeFromCart(${i})" title="Видалити з кошика" style="width:30px; height:30px; border-radius:8px; border:none; background:linear-gradient(180deg, #f87171 0%, #dc2626 100%); color:#ffffff; box-shadow:0 2px 6px rgba(220,38,38,0.4); display:inline-flex; align-items:center; justify-content:center; margin-left:4px;">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
+                    <button onclick="removeFromCart(${i})" title="Видалити з кошика" style="width:28px; height:28px; border-radius:8px; border:1px solid #fecdd3; background:#ffe4e6; color:#e11d48; display:inline-flex; align-items:center; justify-content:center; margin-left:4px;">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e11d48" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
                     </button>
                 </div>
             </div>`;
@@ -670,13 +670,13 @@
         backToCart();
         document.getElementById('cartOverlay').style.display = 'flex';
         const fc = document.getElementById('floatingCart');
-        if (fc) fc.style.display = 'none';
+        if (fc) fc.style.setProperty('display', 'none', 'important');
     }
 
     function closeCart() {
         document.getElementById('cartOverlay').style.display = 'none';
         const fc = document.getElementById('floatingCart');
-        if (fc) fc.style.display = 'flex';
+        if (fc) fc.style.setProperty('display', 'flex', 'important');
     }
 
     function goToCheckout() {
@@ -779,52 +779,44 @@
 
         if (s === 'winter') {
             if (bg) {
-                bg.innerHTML = `<svg viewBox="0 0 120 120" width="84" height="84" style="filter:drop-shadow(0 8px 14px rgba(14,116,144,0.65)) drop-shadow(0 2px 4px rgba(15,23,42,0.45));">
+                bg.innerHTML = `<svg viewBox="0 0 120 120" width="86" height="86" style="filter:drop-shadow(0 6px 12px rgba(2,132,199,0.55));">
                     <defs>
-                        <radialGradient id="iceCore" cx="35%" cy="30%" r="70%">
-                            <stop offset="0%" stop-color="#ffffff"/>
-                            <stop offset="30%" stop-color="#7dd3fc"/>
-                            <stop offset="70%" stop-color="#0284c7"/>
+                        <radialGradient id="snowMedallion" cx="35%" cy="30%" r="70%">
+                            <stop offset="0%" stop-color="#38bdf8"/>
+                            <stop offset="60%" stop-color="#0284c7"/>
                             <stop offset="100%" stop-color="#1e3a8a"/>
                         </radialGradient>
-                        <linearGradient id="iceBevel" x1="0%" y1="0%" x2="100%" y2="100%">
-                            <stop offset="0%" stop-color="#e0f2fe"/>
-                            <stop offset="50%" stop-color="#38bdf8"/>
-                            <stop offset="100%" stop-color="#0369a1"/>
-                        </linearGradient>
                     </defs>
-                    <g stroke="url(#iceBevel)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
-                        <line x1="60" y1="8" x2="60" y2="112"/>
-                        <line x1="15" y1="34" x2="105" y2="86"/>
-                        <line x1="105" y1="34" x2="15" y2="86"/>
-                        <polyline points="48,20 60,31 72,20"/>
-                        <polyline points="48,100 60,89 72,100"/>
-                        <polyline points="20,48 35,45 31,30"/>
-                        <polyline points="100,72 85,75 89,90"/>
-                        <polyline points="89,30 85,45 100,48"/>
-                        <polyline points="31,90 35,75 20,72"/>
+                    <g stroke="#e0f2fe" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+                        <line x1="60" y1="6" x2="60" y2="114"/>
+                        <line x1="13" y1="33" x2="107" y2="87"/>
+                        <line x1="107" y1="33" x2="13" y2="87"/>
+                        <polyline points="50,18 60,28 70,18"/>
+                        <polyline points="50,102 60,92 70,102"/>
+                        <polyline points="19,48 33,44 29,30"/>
+                        <polyline points="101,72 87,76 91,90"/>
+                        <polyline points="91,30 87,44 101,48"/>
+                        <polyline points="29,90 33,76 19,72"/>
                     </g>
-                    <g stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.85" fill="none">
-                        <line x1="59" y1="10" x2="59" y2="110"/>
-                        <line x1="17" y1="33" x2="103" y2="85"/>
-                        <line x1="103" y1="33" x2="17" y2="85"/>
+                    <g stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none">
+                        <line x1="60" y1="6" x2="60" y2="114"/>
+                        <line x1="13" y1="33" x2="107" y2="87"/>
+                        <line x1="107" y1="33" x2="13" y2="87"/>
+                        <polyline points="50,18 60,28 70,18"/>
+                        <polyline points="50,102 60,92 70,102"/>
+                        <polyline points="19,48 33,44 29,30"/>
+                        <polyline points="101,72 87,76 91,90"/>
+                        <polyline points="91,30 87,44 101,48"/>
+                        <polyline points="29,90 33,76 19,72"/>
                     </g>
-                    <polygon points="60,32 84,46 84,74 60,88 36,74 36,46" fill="url(#iceCore)" stroke="#e0f2fe" stroke-width="2.5"/>
-                    <ellipse cx="52" cy="46" rx="12" ry="6" transform="rotate(-25 52 46)" fill="#ffffff" opacity="0.55"/>
+                    <circle cx="60" cy="60" r="24" fill="url(#snowMedallion)" stroke="#ffffff" stroke-width="2.8"/>
                 </svg>`;
             }
             if (hat) {
-                hat.innerHTML = `<svg viewBox="0 0 64 52" width="36" height="30" style="filter:drop-shadow(0 3px 4px rgba(0,0,0,0.4));">
-                    <defs>
-                        <linearGradient id="hatRed" x1="0%" y1="0%" x2="100%" y2="100%">
-                            <stop offset="0%" stop-color="#f87171"/>
-                            <stop offset="55%" stop-color="#dc2626"/>
-                            <stop offset="100%" stop-color="#7f1d1d"/>
-                        </linearGradient>
-                    </defs>
-                    <path d="M12 38 C16 14, 38 6, 54 18 C46 24, 44 32, 46 38 Z" fill="url(#hatRed)"/>
-                    <circle cx="55" cy="19" r="6" fill="#ffffff"/>
-                    <rect x="8" y="34" width="42" height="10" rx="5" fill="#ffffff"/>
+                hat.innerHTML = `<svg viewBox="0 0 64 52" width="34" height="28" style="filter:drop-shadow(0 2px 3px rgba(0,0,0,0.35));">
+                    <path d="M12 38 C16 14, 38 6, 54 18 C46 24, 44 32, 46 38 Z" fill="#dc2626"/>
+                    <circle cx="55" cy="19" r="5.5" fill="#ffffff"/>
+                    <rect x="8" y="34" width="42" height="9" rx="4.5" fill="#ffffff"/>
                 </svg>`;
             }
         } else if (s === 'spring') {
