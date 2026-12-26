@@ -1,47 +1,11 @@
-import urllib.request, xml.etree.ElementTree as ET, json, re, time, os, zipfile
+import urllib.request, xml.etree.ElementTree as ET, json, re, time, os
 
 XML_URL = os.environ["XML_URL"]
 req = urllib.request.Request(XML_URL, headers={"User-Agent": "Mozilla/5.0"})
 root = ET.fromstring(urllib.request.urlopen(req, timeout=60).read())
 
-wh_map = {}
-if os.path.exists("warehouses.xlsx"):
-    try:
-        with zipfile.ZipFile("warehouses.xlsx") as z:
-            strings = []
-            if "xl/sharedStrings.xml" in z.namelist():
-                sroot = ET.fromstring(z.read("xl/sharedStrings.xml"))
-                for si in sroot.findall(".//{*}si"):
-                    strings.append("".join(t.text or "" for t in si.findall(".//{*}t")))
-            sheet_name = sorted([n for n in z.namelist() if n.startswith("xl/worksheets/sheet")])[0]
-            sroot = ET.fromstring(z.read(sheet_name))
-            rows = []
-            for r in sroot.findall(".//{*}row"):
-                vals = {}
-                for c in r.findall("{*}c"):
-                    ref = re.sub(r"\d+", "", c.get("r", ""))
-                    v = c.find("{*}v")
-                    t = c.get("t", "")
-                    if v is not None and v.text is not None:
-                        vals[ref] = strings[int(v.text)] if t == "s" else v.text
-                    else:
-                        it = c.find(".//{*}t")
-                        vals[ref] = it.text if it is not None and it.text else ""
-                rows.append(vals)
-            if rows:
-                hdr = rows[0]
-                id_cols = [k for k, v in hdr.items() if v.strip() in ["Ідентифікатор_товару", "Код_товару", "Унікальний_ідентифікатор"]]
-                wh_col = next((k for k, v in hdr.items() if v.strip() in ["Назва_підрозділу", "Особисті_нотатки", "Виробник"]), "")
-                if id_cols and wh_col:
-                    for r in rows[1:]:
-                        cwh = str(r.get(wh_col, "")).strip()
-                        if cwh:
-                            for ic in id_cols:
-                                cid = str(r.get(ic, "")).strip()
-                                if cid:
-                                    wh_map[cid] = cwh
-    except Exception as e:
-        print("XLSX read error:", e)
+# Тут можна підписати реальні назви складів, наприклад: "275": "Склад №1 (Одеса)"
+WAREHOUSE_NAMES = {}
 
 cats = {}
 for c in root.findall(".//category"):
@@ -61,12 +25,11 @@ if os.path.exists("products.js"):
         pass
 
 new_list = []
+wh_counts = {}
 for offer in root.findall(".//offer"):
     if offer.get("available", "true") == "false":
         continue
     oid = str(offer.get("id") or "")
-    vcode_el = offer.find("vendorCode")
-    vcode = (vcode_el.text or "").strip() if vcode_el is not None else ""
     name_el = offer.find("name_ua") if offer.find("name_ua") is not None else offer.find("name")
     name = (name_el.text or "").strip() if name_el is not None else ""
     if not name:
@@ -87,8 +50,27 @@ for offer in root.findall(".//offer"):
     desc_el = offer.find("description_ua") if offer.find("description_ua") is not None else offer.find("description")
     desc = (desc_el.text or "").strip() if desc_el is not None else ""
 
-    raw_wh = wh_map.get(oid) or wh_map.get(vcode) or ""
+    raw_wh = ""
+    for p in offer.findall("param"):
+        pname = (p.get("name") or "").lower()
+        if any(w in pname for w in ["склад", "постачальник", "поставщик", "warehouse", "supplier", "відправка"]):
+            if p.text and p.text.strip():
+                raw_wh = p.text.strip()
+                break
+    if not raw_wh:
+        for tag in ["supplier", "warehouse"]:
+            el = offer.find(tag)
+            if el is not None and el.text and el.text.strip():
+                raw_wh = el.text.strip()
+                break
+    if not raw_wh:
+        m = re.search(r"/products/(\d+)/", img)
+        if m:
+            wh_id = m.group(1)
+            raw_wh = WAREHOUSE_NAMES.get(wh_id, f"Склад №{wh_id}")
+
     warehouse = raw_wh if raw_wh.lower().startswith("склад") else (f"Склад: {raw_wh}" if raw_wh else "Склад: Основний склад")
+    wh_counts[warehouse] = wh_counts.get(warehouse, 0) + 1
 
     old = old_products.get(oid, {})
     final_name = old.get("name") if old.get("name") and re.search(r"[іїєґІЇЄҐ]", old.get("name", "")) else name
@@ -126,4 +108,4 @@ if len(new_list) > 500:
     with open("sw.js", "w", encoding="utf-8") as f:
         f.write(sw_code)
 
-print("Товарів:", len(new_list), "| Складів:", sorted(list(set(wh_map.values()))))
+print("Товарів:", len(new_list), "| Склади:", sorted(wh_counts.items(), key=lambda x: -x[1])[:20])
