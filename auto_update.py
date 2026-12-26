@@ -1,10 +1,9 @@
 import urllib.request, xml.etree.ElementTree as ET, json, re, time, os
+from concurrent.futures import ThreadPoolExecutor
 
 XML_URL = os.environ["XML_URL"]
 req = urllib.request.Request(XML_URL, headers={"User-Agent": "Mozilla/5.0"})
 root = ET.fromstring(urllib.request.urlopen(req, timeout=60).read())
-
-WAREHOUSE_NAMES = {}
 
 cats = {}
 for c in root.findall(".//category"):
@@ -23,8 +22,25 @@ if os.path.exists("products.js"):
     except Exception:
         pass
 
-new_list = []
-wh_counts = {}
+def fetch_warehouse(url):
+    if not url:
+        return ""
+    try:
+        r = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        html = urllib.request.urlopen(r, timeout=12).read().decode("utf-8", errors="ignore")
+        clean = re.sub(r"<[^>]+>", " ", html)
+        clean = re.sub(r"\s+", " ", clean)
+        m = re.search(r"(?:Склад|Постачальник|Поставщик|Відправка зі складу)\s*[:\-–]\s*([А-ЯІЇЄҐA-Z0-9][^.,;|\n]{1,40})", clean)
+        if m:
+            val = m.group(1).strip()
+            if len(val) > 1 and "усі" not in val.lower() and "основний" not in val.lower():
+                return val
+    except Exception:
+        pass
+    return ""
+
+offers_data = []
+urls_to_fetch = {}
 for offer in root.findall(".//offer"):
     if offer.get("available", "true") == "false":
         continue
@@ -48,26 +64,36 @@ for offer in root.findall(".//offer"):
     img = pics[0] if pics else ""
     desc_el = offer.find("description_ua") if offer.find("description_ua") is not None else offer.find("description")
     desc = (desc_el.text or "").strip() if desc_el is not None else ""
-
-    raw_wh = ""
-    for p in offer.findall("param"):
-        pname = (p.get("name") or "").lower()
-        if any(w in pname for w in ["склад", "постачальник", "поставщик", "warehouse", "supplier", "відправка"]):
-            if p.text and p.text.strip():
-                raw_wh = p.text.strip()
-                break
-    if not raw_wh:
-        for pic_url in pics:
-            m = re.search(r"/products/(\d+)/", pic_url)
-            if m:
-                wh_id = m.group(1)
-                raw_wh = WAREHOUSE_NAMES.get(wh_id, f"Склад №{wh_id}")
-                break
-
-    warehouse = raw_wh if raw_wh.lower().startswith("склад") else (f"Склад: {raw_wh}" if raw_wh else "Склад: Основний склад")
-    wh_counts[warehouse] = wh_counts.get(warehouse, 0) + 1
+    url_el = offer.find("url")
+    purl = (url_el.text or "").strip() if url_el is not None else ""
 
     old = old_products.get(oid, {})
+    old_wh = old.get("warehouse", "")
+    need_fetch = not old_wh or "Основний" in old_wh or "№275" in old_wh
+    if need_fetch and purl:
+        urls_to_fetch[oid] = purl
+
+    offers_data.append((oid, name, sell_price, cat_name, img, desc, old, old_wh))
+
+fetched_wh = {}
+if urls_to_fetch:
+    items = list(urls_to_fetch.items())
+    with ThreadPoolExecutor(max_workers=20) as ex:
+        results = ex.map(lambda kv: (kv[0], fetch_warehouse(kv[1])), items)
+        for oid, wh in results:
+            if wh:
+                fetched_wh[oid] = wh
+
+new_list = []
+wh_counts = {}
+for oid, name, sell_price, cat_name, img, desc, old, old_wh in offers_data:
+    raw_wh = fetched_wh.get(oid) or old_wh
+    if not raw_wh or "Основний" in raw_wh:
+        warehouse = "Склад: Основний склад"
+    else:
+        warehouse = raw_wh if raw_wh.lower().startswith("склад") else f"Склад: {raw_wh}"
+    wh_counts[warehouse] = wh_counts.get(warehouse, 0) + 1
+
     final_name = old.get("name") if old.get("name") and re.search(r"[іїєґІЇЄҐ]", old.get("name", "")) else name
     final_desc = old.get("description") if old.get("description") and re.search(r"[іїєґІЇЄҐ]", old.get("description", "")) else desc
 
@@ -103,4 +129,4 @@ if len(new_list) > 500:
     with open("sw.js", "w", encoding="utf-8") as f:
         f.write(sw_code)
 
-print("Товарів:", len(new_list), "| Усі склади:", sorted(wh_counts.items(), key=lambda x: -x[1]))
+print("Товарів:", len(new_list), "| Склади:", sorted(wh_counts.items(), key=lambda x: -x[1])[:25])
