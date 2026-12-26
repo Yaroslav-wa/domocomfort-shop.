@@ -75,7 +75,7 @@ for offer in root.findall(".//offer"):
     final_name = old.get("name") if old.get("name") and re.search(r"[іїєґІЇЄҐ]", old.get("name", "")) else name
     final_desc = old.get("description") if old.get("description") and re.search(r"[іїєґІЇЄҐ]", old.get("description", "")) else desc
 
-    status = "promo" if old.get("status") == "promo" else "in"
+    status = "in"
 
     new_list.append({
         "id": oid,
