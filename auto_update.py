@@ -55,15 +55,6 @@ for offer in root.findall(".//offer"):
     if drop_price <= 0:
         continue
 
-    old_price_el = offer.find("oldprice")
-    is_promo = False
-    if old_price_el is not None and old_price_el.text:
-        try:
-            if float(old_price_el.text.strip()) > drop_price:
-                is_promo = True
-        except Exception:
-            pass
-
     sell_price = int(round(max(drop_price * 1.45, drop_price + 100)))
     cat_el = offer.find("categoryId")
     cat_name = cats.get((cat_el.text or "").strip(), "Інше") if cat_el is not None else "Інше"
@@ -84,7 +75,7 @@ for offer in root.findall(".//offer"):
     final_name = old.get("name") if old.get("name") and re.search(r"[іїєґІЇЄҐ]", old.get("name", "")) else name
     final_desc = old.get("description") if old.get("description") and re.search(r"[іїєґІЇЄҐ]", old.get("description", "")) else desc
 
-    status = "promo" if old.get("status") == "promo" or is_promo else "in"
+    status = "promo" if old.get("status") == "promo" else "in"
 
     new_list.append({
         "id": oid,
