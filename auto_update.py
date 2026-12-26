@@ -1,5 +1,4 @@
 import urllib.request, xml.etree.ElementTree as ET, json, re, time, os
-from concurrent.futures import ThreadPoolExecutor
 
 XML_URL = os.environ["XML_URL"]
 req = urllib.request.Request(XML_URL, headers={"User-Agent": "Mozilla/5.0"})
@@ -22,29 +21,14 @@ if os.path.exists("products.js"):
     except Exception:
         pass
 
-def fetch_warehouse(url):
-    if not url:
-        return ""
-    try:
-        r = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        html = urllib.request.urlopen(r, timeout=12).read().decode("utf-8", errors="ignore")
-        clean = re.sub(r"<[^>]+>", " ", html)
-        clean = re.sub(r"\s+", " ", clean)
-        m = re.search(r"(?:Склад|Постачальник|Поставщик|Відправка зі складу)\s*[:\-–]\s*([А-ЯІЇЄҐA-Z0-9][^.,;|\n]{1,40})", clean)
-        if m:
-            val = m.group(1).strip()
-            if len(val) > 1 and "усі" not in val.lower() and "основний" not in val.lower():
-                return val
-    except Exception:
-        pass
-    return ""
-
-offers_data = []
-urls_to_fetch = {}
+new_list = []
+wh_counts = {}
 for offer in root.findall(".//offer"):
     if offer.get("available", "true") == "false":
         continue
     oid = str(offer.get("id") or "")
+    vcode_el = offer.find("vendorCode")
+    vcode = (vcode_el.text or "").strip() if vcode_el is not None else ""
     name_el = offer.find("name_ua") if offer.find("name_ua") is not None else offer.find("name")
     name = (name_el.text or "").strip() if name_el is not None else ""
     if not name:
@@ -64,36 +48,18 @@ for offer in root.findall(".//offer"):
     img = pics[0] if pics else ""
     desc_el = offer.find("description_ua") if offer.find("description_ua") is not None else offer.find("description")
     desc = (desc_el.text or "").strip() if desc_el is not None else ""
-    url_el = offer.find("url")
-    purl = (url_el.text or "").strip() if url_el is not None else ""
 
-    old = old_products.get(oid, {})
-    old_wh = old.get("warehouse", "")
-    need_fetch = not old_wh or "Основний" in old_wh or "№275" in old_wh
-    if need_fetch and purl:
-        urls_to_fetch[oid] = purl
-
-    offers_data.append((oid, name, sell_price, cat_name, img, desc, old, old_wh))
-
-fetched_wh = {}
-if urls_to_fetch:
-    items = list(urls_to_fetch.items())
-    with ThreadPoolExecutor(max_workers=20) as ex:
-        results = ex.map(lambda kv: (kv[0], fetch_warehouse(kv[1])), items)
-        for oid, wh in results:
-            if wh:
-                fetched_wh[oid] = wh
-
-new_list = []
-wh_counts = {}
-for oid, name, sell_price, cat_name, img, desc, old, old_wh in offers_data:
-    raw_wh = fetched_wh.get(oid) or old_wh
-    if not raw_wh or "Основний" in raw_wh:
-        warehouse = "Склад: Основний склад"
+    code_src = vcode or oid
+    m = re.match(r"^([А-ЯІЇЄҐA-Za-z]{1,6})[\-\s_\/]?\d+", code_src)
+    if m:
+        prefix = m.group(1).upper()
+        warehouse = f"Склад «{prefix}»"
     else:
-        warehouse = raw_wh if raw_wh.lower().startswith("склад") else f"Склад: {raw_wh}"
+        warehouse = "Склад: Основний склад"
+
     wh_counts[warehouse] = wh_counts.get(warehouse, 0) + 1
 
+    old = old_products.get(oid, {})
     final_name = old.get("name") if old.get("name") and re.search(r"[іїєґІЇЄҐ]", old.get("name", "")) else name
     final_desc = old.get("description") if old.get("description") and re.search(r"[іїєґІЇЄҐ]", old.get("description", "")) else desc
 
@@ -129,4 +95,4 @@ if len(new_list) > 500:
     with open("sw.js", "w", encoding="utf-8") as f:
         f.write(sw_code)
 
-print("Товарів:", len(new_list), "| Склади:", sorted(wh_counts.items(), key=lambda x: -x[1])[:25])
+print("Товарів:", len(new_list), "| Складів:", len(wh_counts), "| Топ:", sorted(wh_counts.items(), key=lambda x: -x[1])[:15])
