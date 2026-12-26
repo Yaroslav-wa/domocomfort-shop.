@@ -4,7 +4,6 @@ XML_URL = os.environ["XML_URL"]
 req = urllib.request.Request(XML_URL, headers={"User-Agent": "Mozilla/5.0"})
 root = ET.fromstring(urllib.request.urlopen(req, timeout=60).read())
 
-# Тут можна підписати реальні назви складів, наприклад: "275": "Склад №1 (Одеса)"
 WAREHOUSE_NAMES = {}
 
 cats = {}
@@ -45,8 +44,8 @@ for offer in root.findall(".//offer"):
     sell_price = int(round(max(drop_price * 1.45, drop_price + 100)))
     cat_el = offer.find("categoryId")
     cat_name = cats.get((cat_el.text or "").strip(), "Інше") if cat_el is not None else "Інше"
-    pic_el = offer.find("picture")
-    img = (pic_el.text or "").strip() if pic_el is not None else ""
+    pics = [(p.text or "").strip() for p in offer.findall("picture") if p.text and p.text.strip()]
+    img = pics[0] if pics else ""
     desc_el = offer.find("description_ua") if offer.find("description_ua") is not None else offer.find("description")
     desc = (desc_el.text or "").strip() if desc_el is not None else ""
 
@@ -58,16 +57,12 @@ for offer in root.findall(".//offer"):
                 raw_wh = p.text.strip()
                 break
     if not raw_wh:
-        for tag in ["supplier", "warehouse"]:
-            el = offer.find(tag)
-            if el is not None and el.text and el.text.strip():
-                raw_wh = el.text.strip()
+        for pic_url in pics:
+            m = re.search(r"/products/(\d+)/", pic_url)
+            if m:
+                wh_id = m.group(1)
+                raw_wh = WAREHOUSE_NAMES.get(wh_id, f"Склад №{wh_id}")
                 break
-    if not raw_wh:
-        m = re.search(r"/products/(\d+)/", img)
-        if m:
-            wh_id = m.group(1)
-            raw_wh = WAREHOUSE_NAMES.get(wh_id, f"Склад №{wh_id}")
 
     warehouse = raw_wh if raw_wh.lower().startswith("склад") else (f"Склад: {raw_wh}" if raw_wh else "Склад: Основний склад")
     wh_counts[warehouse] = wh_counts.get(warehouse, 0) + 1
@@ -108,4 +103,4 @@ if len(new_list) > 500:
     with open("sw.js", "w", encoding="utf-8") as f:
         f.write(sw_code)
 
-print("Товарів:", len(new_list), "| Склади:", sorted(wh_counts.items(), key=lambda x: -x[1])[:20])
+print("Товарів:", len(new_list), "| Усі склади:", sorted(wh_counts.items(), key=lambda x: -x[1]))
