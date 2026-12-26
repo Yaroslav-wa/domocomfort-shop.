@@ -8,14 +8,14 @@
   "theme_color": "#133e63",
   "icons": [
     {
-      "src": "https://jsdelivr.net",
-      "sizes": "192x192",
-      "type": "image/png",
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "https://jsdelivr.net",
-      "sizes": "512x512",
+      "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAYAAABS3GwHAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAW0lEQVR4nO3BMQEAAADCoPVPbQ0PoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAeAMYnAAB7b33aAAAAABJRU5ErkJggg==",
+      "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     }
