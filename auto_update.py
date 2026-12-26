@@ -101,7 +101,7 @@ for offer in root.findall(".//offer"):
         "images": pics,
         "description": final_desc,
         "warehouse": warehouse,
-        "status": "in"
+         "status": "promo" if ("акці" in cat_name.lower() or "розпродаж" in cat_name.lower() or offer.find("promo") is not None) else "in"
     })
 
 if len(new_list) > 500:
