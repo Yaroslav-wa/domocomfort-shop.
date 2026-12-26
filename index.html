@@ -404,10 +404,11 @@
         navigator.serviceWorker.register('sw.js').catch(() => {});
     }
 
-    (function setupAppIcon() {
+   (function setupAppIcon() {
         const c = document.createElement('canvas');
-        c.width = 512; c.height = 512;
+        c.width = 192; c.height = 192;
         const ctx = c.getContext('2d');
+        ctx.scale(0.375, 0.375);
 
         const bg = ctx.createLinearGradient(0, 0, 512, 512);
         bg.addColorStop(0, '#0b192c');
@@ -419,16 +420,10 @@
         ctx.fill();
 
         ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
-        ctx.lineWidth = 7;
+        ctx.lineWidth = 8;
         ctx.beginPath();
         ctx.roundRect(18, 18, 476, 476, 96);
         ctx.stroke();
-
-        const glow = ctx.createRadialGradient(256, 235, 20, 256, 235, 190);
-        glow.addColorStop(0, 'rgba(56, 189, 248, 0.35)');
-        glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
-        ctx.fillStyle = glow;
-        ctx.fillRect(0, 0, 512, 512);
 
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
@@ -444,11 +439,7 @@
         ctx.closePath();
         ctx.fill();
 
-        const roof = ctx.createLinearGradient(96, 86, 416, 230);
-        roof.addColorStop(0, '#fde047');
-        roof.addColorStop(0.5, '#f59e0b');
-        roof.addColorStop(1, '#d97706');
-        ctx.strokeStyle = roof;
+        ctx.strokeStyle = '#f59e0b';
         ctx.lineWidth = 26;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
@@ -473,43 +464,15 @@
         ctx.beginPath(); ctx.arc(240, 354, 14, 0, Math.PI * 2); ctx.fill();
         ctx.beginPath(); ctx.arc(298, 354, 14, 0, Math.PI * 2); ctx.fill();
 
-        ctx.strokeStyle = 'rgba(224, 242, 254, 0.9)';
-        ctx.lineWidth = 5;
-        for (let a = 0; a < 3; a++) {
-            const rad = (a * 60) * Math.PI / 180;
-            ctx.beginPath();
-            ctx.moveTo(414 - Math.cos(rad) * 22, 104 - Math.sin(rad) * 22);
-            ctx.lineTo(414 + Math.cos(rad) * 22, 104 + Math.sin(rad) * 22);
-            ctx.stroke();
-        }
-
         ctx.fillStyle = '#fde68a';
         ctx.font = 'bold 34px sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText('DOMOCOMFORT', 256, 446);
 
         const pngUrl = c.toDataURL('image/png');
-        document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"], link[rel="manifest"]').forEach(el => el.remove());
-
+        document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(el => el.remove());
         const l1 = document.createElement('link'); l1.rel = 'icon'; l1.type = 'image/png'; l1.href = pngUrl; document.head.appendChild(l1);
         const l2 = document.createElement('link'); l2.rel = 'apple-touch-icon'; l2.href = pngUrl; document.head.appendChild(l2);
-
-        const manifestObj = {
-            name: 'DomoComfort',
-            short_name: 'DomoComfort',
-            start_url: location.href,
-            display: 'standalone',
-            background_color: '#0b192c',
-            theme_color: '#133e63',
-            icons: [
-                { src: pngUrl, sizes: '192x192', type: 'image/png', purpose: 'any' },
-                { src: pngUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
-            ]
-        };
-        const mLink = document.createElement('link');
-        mLink.rel = 'manifest';
-        mLink.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifestObj));
-        document.head.appendChild(mLink);
     })();
 
     window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; });
