@@ -705,9 +705,8 @@
         btn.innerText = '⏳ Відправка...';
 
         const totalSum = cart.reduce((s, i) => s + i.price * i.qty, 0);
-        const itemsText = cart.map((item, idx) => `${idx + 1}. [Код: ${item.code || item.id}] ${item.name} (${resolveItemWarehouse(item)}) — ${item.qty} шт × ${item.price} грн`).join('\n');
-        const msg = `🛍 НОВЕ ЗАМОВЛЕННЯ (DomoComfort)\n\n👤 Клієнт: ${name}\n📞 Телефон: ${phone}\n🚚 Доставка: ${delivery}\n🏙 Місто / відділення: ${city}\n💳 Оплата: ${payment}\n\n📦 Товари:\n${itemsText}\n\n💰 Разом до сплати: ${totalSum} грн`;
-
+         const totalQty = cart.reduce((s, i) => s + i.qty, 0);
+     const msg = `🛍 НОВЕ ЗАМОВЛЕННЯ (DomoComfort)\n\n👤 Клієнт: ${name}\n📞 Телефон: ${phone}\n🚚 Доставка: ${delivery}\n🏙 Місто / відділення: ${city}\n💳 Оплата: ${payment}\n\n📦 Кількість товарів: ${totalQty} шт\n💰 Разом до сплати: ${totalSum} грн`;
         const tgBase = 'https://api.telegram' + '.org/bot' + TG_TOKEN;
         try {
             await fetch(tgBase + '/sendMessage', {
