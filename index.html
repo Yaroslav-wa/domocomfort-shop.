@@ -15,6 +15,8 @@
         .filter-bar-row #whInfoBtn { background: #0284c7 !important; color: #fff !important; border: none !important; border-right: 1px solid rgba(255,255,255,0.25) !important; padding: 0 10px !important; font-size: 12.5px !important; font-weight: 700 !important; cursor: pointer !important; white-space: nowrap !important; }
         .filter-bar-row #warehouseSelect { background: #1e293b !important; color: #fff !important; border: none !important; padding: 0 9px !important; font-size: 12.5px !important; font-weight: 600 !important; cursor: pointer !important; outline: none !important; }
         .filter-bar-row #categorySelect { flex: 0 0 165px !important; max-width: 165px !important; height: 34px !important; padding: 0 9px !important; border-radius: 7px !important; font-size: 12.5px !important; }
+        #promoFilterBtn { flex: 0 0 auto !important; height: 34px !important; padding: 0 13px !important; border-radius: 7px !important; background: linear-gradient(135deg, #ef4444, #dc2626) !important; color: #fff !important; border: none !important; font-size: 12.5px !important; font-weight: 700 !important; cursor: pointer !important; white-space: nowrap !important; box-shadow: 0 2px 6px rgba(220,38,38,0.3) !important; }
+        #promoFilterBtn.active { outline: 2px solid #fde047 !important; filter: brightness(1.1) !important; }
         @media (max-width: 600px) {
             .wh-pc-txt { display: none !important; }
             .wh-mob-txt { display: inline !important; }
@@ -26,19 +28,13 @@
             .filter-bar-row #whInfoBtn { flex: 0 0 auto !important; padding: 0 6px !important; font-size: 10.5px !important; }
             .filter-bar-row #warehouseSelect { flex: 1 1 auto !important; min-width: 0 !important; max-width: none !important; padding: 0 5px !important; font-size: 10.5px !important; }
             .filter-bar-row #categorySelect { width: 100% !important; min-width: 0 !important; max-width: none !important; height: 32px !important; padding: 0 6px !important; font-size: 11px !important; order: 4 !important; }
+            .filter-bar-row #promoFilterBtn { width: 100% !important; height: 32px !important; font-size: 11px !important; order: 5 !important; grid-column: span 2 !important; }
         }
         .snowflake { position: fixed; top: -20px; color: #fff; user-select: none; pointer-events: none; z-index: 9000; animation: fall linear forwards; }
         @keyframes fall { to { transform: translateY(105vh); } }
     </style>
 
-
-
-
-
-
-
 <style id="fix-cart-ui">
-  /* 1. Сніжинка-кошик: візок рівно по центру, кнопка вище плашки Netlify */
   #floatingCart {
     bottom: 78px !important;
     right: 18px !important;
@@ -55,8 +51,6 @@
     margin: 0 !important;
     transform: none !important;
   }
-
-  /* 2. Щільний список товарів у кошику */
   #cartItemsList {
     display: flex !important;
     flex-direction: column !important;
@@ -71,8 +65,6 @@
     min-height: unset !important;
     flex: 0 0 auto !important;
   }
-
-  /* 3. Компактні поля в формі оформлення доставки та оплати */
   #checkoutView {
     padding: 12px 14px !important;
   }
@@ -90,15 +82,12 @@
     padding-top: 9px !important;
     padding-bottom: 9px !important;
   }
-
   .cart-drawer {
     padding-bottom: 58px !important;
   }
 </style>
 
-
 <style id="capsule-checkout-btn">
-  /* 1. Живий відгук при наведенні та натисканні на всі кнопки магазину */
   button, select, [onclick] {
     transition: transform 0.14s ease, filter 0.15s ease, box-shadow 0.15s ease !important;
     cursor: pointer !important;
@@ -113,8 +102,6 @@
     filter: brightness(0.92) !important;
     box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.22) !important;
   }
-
-  /* 2. Зелена кнопка "Оформити замовлення" у кошику — компактна капсула по центру */
   button[onclick*="goToCheckout"] {
     width: auto !important;
     min-width: 220px !important;
@@ -128,8 +115,6 @@
     font-size: 15px !important;
     box-shadow: 0 6px 16px rgba(16, 185, 129, 0.28) !important;
   }
-
-  /* 3. Рядок кнопок у формі доставки — зсуваємо ближче до лівого краю */
   #checkoutView div:has(> button[onclick*="submitOrder"]) {
     display: flex !important;
     justify-content: flex-start !important;
@@ -137,8 +122,6 @@
     gap: 10px !important;
     padding-right: 72px !important;
   }
-
-  /* 4. Кнопка "Назад" — капсула, трохи темніша і виразніша */
   button[onclick*="backToCart"] {
     flex: 0 0 auto !important;
     width: auto !important;
@@ -150,8 +133,6 @@
     font-weight: 700 !important;
     font-size: 14px !important;
   }
-
-  /* 5. Кнопка "Підтвердити" — компактна зелена капсула поруч зліва */
   button[onclick*="submitOrder"] {
     flex: 0 0 auto !important;
     width: auto !important;
@@ -161,7 +142,6 @@
     box-shadow: 0 6px 16px rgba(16, 185, 129, 0.28) !important;
   }
 </style>
-
 </head>
 <body>
 
@@ -198,12 +178,12 @@
             <input type="text" id="searchInput" placeholder="🔍 Пошук товарів..." oninput="applyFilters()">
             <button type="button" id="installTopBtn" onclick="installApp()">📲 Скачати магазин</button>
             <div class="wh-split-box">
-                
                 <select id="warehouseSelect" onchange="applyFilters()">
                     <option value="ALL">🏭 Усі склади</option>
                 </select>
             </div>
             <select id="categorySelect" onchange="applyFilters()"><option value="ALL">📂 Усі категорії</option></select>
+            <button type="button" id="promoFilterBtn" onclick="togglePromoFilter()">🔥 Акція</button>
         </div>
         <div id="statsText" style="font-weight:600; font-size:11.5px;">Завантаження...</div>
     </div>
@@ -215,731 +195,3 @@
         <button class="load-more-btn" onclick="loadMore()">Показати ще 100 товарів</button>
     </div>
 </div>
-
-<div class="drawer-overlay" id="cartOverlay" onclick="if(event.target===this) closeCart()">
-    <div class="cart-drawer">
-        <div class="drawer-header">
-            <h3 id="drawerTitle" style="font-size:17px;">🛒 Ваш кошик</h3>
-            <span class="close" onclick="closeCart()">&times;</span>
-        </div>
-        <div id="cartView" style="display:flex; flex-direction:column; flex:1; overflow:hidden;">
-            <div id="cartItemsList" style="flex:1; overflow-y:auto; padding:14px 16px;"></div>
-            <div style="padding:14px 16px; border-top:1px solid #e2e8f0; background:#f8fafc;">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 78px;">
-                    <span style="font-size:13px; color:#64748b; font-weight:600;">Товарів: <span id="drawerCount">0</span> шт</span>
-                    <span style="font-size:17px; font-weight:800; color:#0f172a;">Разом: <span id="drawerTotal" style="color:#16a34a;">0 грн</span></span>
-                </div>
-                <button type="button" onclick="goToCheckout()" style="width:100%; background:#16a34a; color:#fff; border:none; padding:13px; border-radius:10px; font-size:15px; font-weight:700; cursor:pointer;">→ Оформити замовлення</button>
-            </div>
-        </div>
-        <div id="checkoutView" style="display:none; flex:1; overflow-y:auto; padding:16px;">
-            <div style="background:#f8fafc; padding:12px; border-radius:10px; border:1px solid #e2e8f0; margin-bottom: 78px; display:flex; justify-content:space-between; align-items:center;">
-                <span style="font-size:14px; font-weight:600; color:#475569;">До сплати (<span id="checkoutCount">0</span> шт):</span>
-                <span id="checkoutTotal" style="font-size:18px; font-weight:800; color:#16a34a;">0 грн</span>
-            </div>
-            <div class="form-group">
-                <label style="display:block; font-size:12px; font-weight:700; margin-bottom:4px; color:#334155;">Ім'я та прізвище отримувача</label>
-                <input type="text" id="custName" placeholder="Іван Петренко" required>
-            </div>
-            <div class="form-group">
-                <label style="display:block; font-size:12px; font-weight:700; margin-bottom:4px; color:#334155;">Номер телефону</label>
-                <input type="tel" id="custPhone" placeholder="+380..." required>
-            </div>
-            <div class="form-group">
-                <label style="display:block; font-size:12px; font-weight:700; margin-bottom:4px; color:#334155;">Служба доставки</label>
-                <select id="custDelivery">
-                    <option value="Нова Пошта (відділення / поштомат)">🚚 Нова Пошта (відділення / поштомат)</option>
-                    <option value="Укрпошта (відділення / індекс)">📮 Укрпошта (відділення / індекс)</option>
-                </select>
-            </div>
-            <div class="form-group">
-                <label style="display:block; font-size:12px; font-weight:700; margin-bottom:4px; color:#334155;">Місто та № відділення / поштомату</label>
-                <input type="text" id="custCity" placeholder="м. Івано-Франківськ, відділення №1" required>
-            </div>
-            <div class="form-group">
-                <label style="display:block; font-size:12px; font-weight:700; margin-bottom:4px; color:#334155;">Спосіб оплати</label>
-                <select id="custPayment">
-                    <option value="Оплата при отриманні (Післяплата)">💵 Оплата при отриманні (Післяплата)</option>
-                </select>
-            </div>
-            <div style="display:flex; gap:8px; margin-top:16px;">
-                <button type="button" onclick="backToCart()" style="flex:1; background:#e2e8f0; color:#0f172a; border:none; padding:12px; border-radius:10px; font-weight:700; cursor:pointer;">← Назад</button>
-                <button type="button" id="confirmOrderBtn" onclick="submitOrder()" style="flex:2; background:#16a34a; color:#fff; border:none; padding:12px; border-radius:10px; font-size:15px; font-weight:700; cursor:pointer;">✅ Підтвердити</button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="modal" id="detailModal" onclick="if(event.target===this) closeModal('detailModal')">
-    <div class="modal-content" style="max-width: 520px; max-height: 92vh; overflow-y: auto;">
-        <div class="modal-header">
-            <h3 id="detailTitle" style="font-size:15px; line-height:1.3;"></h3>
-            <span class="close" onclick="closeModal('detailModal')">&times;</span>
-        </div>
-        <div style="text-align:center; margin-bottom: 78px; background:#fff; padding:8px; border-radius:10px; border:1px solid #e2e8f0;">
-            <img id="detailImg" src="" alt="" style="max-height:220px; max-width:100%; object-fit:contain;">
-            <div id="detailThumbs" style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin-top:8px;"></div>
-        </div>
-        <div id="detailVideoWrap" style="display:none; margin-bottom: 78px;">
-            <iframe id="detailVideo" width="100%" height="200" src="" frameborder="0" allowfullscreen style="border-radius:10px;"></iframe>
-        </div>
-        <div style="margin-bottom: 78px;">
-            <button type="button" id="toggleDescBtn" onclick="toggleDesc()" style="width:100%; background:#f1f5f9; border:1px solid #cbd5e1; padding:8px; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer; color:#0f172a;">📋 Характеристика / Опис ▾</button>
-            <div id="detailDesc" style="display:none; font-size:13px; color:#334155; line-height:1.55; padding:10px; background:#f8fafc; border:1px solid #e2e8f0; border-top:none; border-radius:0 0 8px 8px; white-space:pre-line;"></div>
-        </div>
-        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; border-top:1px solid #e2e8f0; padding-top:10px;">
-            <span id="detailPrice" style="font-size:20px; font-weight:800; color:#0f172a;"></span>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <button id="detailRevBtn" style="background:#fef3c7; color:#92400e; border:1px solid #fcd34d; padding:8px 10px; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer;">⭐ Відгуки</button>
-                <button id="detailCartBtn" style="background:#0284c7; color:#fff; border:none; padding:8px 12px; border-radius:8px; font-size:12.5px; font-weight:700; cursor:pointer;">🛒 В кошик</button>
-                <button id="detailBuyBtn" style="background:#16a34a; color:#fff; border:none; padding:8px 12px; border-radius:8px; font-size:12.5px; font-weight:700; cursor:pointer;">⚡ Купити</button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="modal" id="reviewsModal" onclick="if(event.target===this) closeModal('reviewsModal')">
-    <div class="modal-content" style="max-width: 460px; max-height: 88vh; overflow-y: auto;">
-        <div class="modal-header">
-            <h3 id="revProdTitle" style="font-size:14px;">⭐ Відгуки покупців</h3>
-            <span class="close" onclick="closeModal('reviewsModal')">&times;</span>
-        </div>
-        <div id="reviewsList" style="margin-bottom: 78px; max-height:240px; overflow-y:auto;"></div>
-        <div style="border-top:1px solid #e2e8f0; padding-top:10px;">
-            <div style="font-size:13px; font-weight:700; margin-bottom:6px;">Залишити свій відгук:</div>
-            <input type="text" id="revAuthor" placeholder="Ваше ім'я" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:8px; margin-bottom:6px; font-size:13px;">
-            <select id="revStars" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:8px; margin-bottom:6px; font-size:13px;">
-                <option value="5">⭐⭐⭐⭐⭐ (5/5 — Відмінно)</option>
-                <option value="4">⭐⭐⭐⭐ (4/5 — Добре)</option>
-                <option value="3">⭐⭐⭐ (3/5 — Нормально)</option>
-            </select>
-            <textarea id="revText" rows="2" placeholder="Напишіть враження про товар..." style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:8px; margin-bottom:8px; font-size:13px;"></textarea>
-            <button onclick="saveReview()" class="submit-btn" style="padding:10px; font-size:14px;">Опублікувати відгук</button>
-        </div>
-    </div>
-</div>
-
-<div class="modal" id="warehouseInfoModal" onclick="if(event.target===this) closeModal('warehouseInfoModal')">
-    <div class="modal-content" style="max-width: 500px;">
-        <div class="modal-header">
-            <h3 style="font-size:16px;">🏭 Про склади та оплату доставки</h3>
-            <span class="close" onclick="closeModal('warehouseInfoModal')">&times;</span>
-        </div>
-        <p style="font-size:14px; line-height:1.65; margin-bottom: 78px; color:#1e293b;">
-            Щоб запропонувати вам найбільший вибір товарів за вигідними цінами, ми працюємо з кількома складами по Україні:<br><br>
-            ✅ <b>Замовлення з одного складу — одна доставка:</b> якщо всі обрані товари знаходяться на одному складі, ми відправимо їх <b>однією посилкою</b>, і ви оплатите доставку лише <b>один раз</b>.<br><br>
-            📦 <b>Замовлення з різних складів — окремі посилки:</b> якщо товари в кошику з різних складів, кожен склад відправляє свою частину напряму. У такому разі доставка кожної посилки оплачується <b>окремо</b> за тарифами пошти.<br><br>
-            💡 <i>Порада: скористайтеся фільтром складів поруч, щоб легко зібрати всі потрібні товари в одну посилку та зекономити на доставці.</i>
-        </p>
-        <button class="submit-btn" onclick="closeModal('warehouseInfoModal')">Зрозуміло, до покупок</button>
-    </div>
-</div>
-
-<div class="modal" id="deliveryModal" onclick="if(event.target===this) closeModal('deliveryModal')">
-    <div class="modal-content">
-        <div class="modal-header"><h3>🚚 Доставка та оплата</h3><span class="close" onclick="closeModal('deliveryModal')">&times;</span></div>
-        <p style="font-size:14px; line-height:1.6; color:#334155;">Відправляємо замовлення по всій Україні Новою Поштою (у відділення, поштомат або кур'єром) та Укрпоштою протягом 24 годин. Оплата при отриманні після огляду товару.</p>
-    </div>
-</div>
-<div class="modal" id="warrantyModal" onclick="if(event.target===this) closeModal('warrantyModal')">
-    <div class="modal-content">
-        <div class="modal-header"><h3>🛡️ Гарантія та повернення 14 днів</h3><span class="close" onclick="closeModal('warrantyModal')">&times;</span></div>
-        <p style="font-size:14px; line-height:1.6; color:#334155;">Ви маєте право обміняти або повернути товар належної якості протягом 14 днів з моменту отримання згідно із Законом України «Про захист прав споживачів».</p>
-    </div>
-</div>
-
-<div id="floatingCart" title="Відкрити кошик (можна перетягувати по екрану)" style="position:fixed; right:18px; bottom: 78px; width:62px; height:62px; border-radius:50%; background:transparent; color:#fff; display:flex; align-items:center; justify-content:center; cursor:grab; z-index:99999; user-select:none; touch-action:none;">
-    <div id="cartSeasonBg" style="position:absolute; inset:-6px; pointer-events:none; display:flex; align-items:center; justify-content:center;"></div>
-    <div id="cartSeasonHat" style="position:absolute; top:-14px; left:-4px; width:32px; height:26px; pointer-events:none; filter:drop-shadow(0 2px 3px rgba(0,0,0,0.3)); z-index:3;"></div>
-    <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="pointer-events:none; position:relative; z-index:2; filter:drop-shadow(0 1px 2px rgba(0,0,0,0.35));">
-        <circle cx="9" cy="21" r="1.5" fill="#ffffff"></circle>
-        <circle cx="19" cy="21" r="1.5" fill="#ffffff"></circle>
-        <path d="M2.5 3h3l2.4 11.2a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 1.9-1.4L22 7H6.2"></path>
-    </svg>
-    <span id="sticky-cart-count" style="position:absolute; top:-3px; right:-3px; background:#ef4444; color:#fff; font-size:11px; font-weight:800; min-width:20px; height:20px; border-radius:10px; display:flex; align-items:center; justify-content:center; padding:0 4px; border:2px solid #fff; z-index:4;">0</span>
-</div>
-
-<script src="products.js?v=1798288185"></script>
-<script>
-    const TG_TOKEN = "9062242808:AAEAKWgUksurdrb18fOsL_N8gBlJrK_dRD4";
-    const TG_CHAT_ID = "5114896705";
-
-    let validProducts = (typeof ALL_PRODUCTS !== 'undefined' && Array.isArray(ALL_PRODUCTS)) ? ALL_PRODUCTS : [];
-    let filteredProducts = [...validProducts];
-    let visibleCount = 100;
-    let cart = JSON.parse(localStorage.getItem('dc_cart') || '[]');
-    let currentReviewProd = '';
-    let deferredPrompt = null;
-
-    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; });
-    function installApp() {
-        if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt = null; }
-        else { alert('Щоб додати магазин на головний екран телефона: натисніть меню браузера (⋮ або Поділитися) → «Додати на головний екран» / «Встановити додаток».'); }
-    }
-
-    function initFilters() {
-        const whList = [...new Set(validProducts.map(p => p.warehouse || 'Склад №1'))].sort();
-        const whSel = document.getElementById('warehouseSelect');
-        whList.forEach(w => { const o = document.createElement('option'); o.value = w; o.innerText = '🏭 ' + w; whSel.appendChild(o); });
-
-        const cats = [...new Set(validProducts.map(p => p.category))].sort();
-        const catSel = document.getElementById('categorySelect');
-        cats.forEach(c => { const o = document.createElement('option'); o.value = c; o.innerText = c; catSel.appendChild(o); });
-    }
-
-    function applyFilters() {
-        const wh = document.getElementById('warehouseSelect').value;
-        const cat = document.getElementById('categorySelect').value;
-        const q = document.getElementById('searchInput').value.toLowerCase().trim();
-        filteredProducts = validProducts.filter(p =>
-            (wh === 'ALL' || (p.warehouse || 'Склад №1') === wh) &&
-            (cat === 'ALL' || p.category === cat) &&
-            (!q || p.name.toLowerCase().includes(q))
-        );
-        visibleCount = 100;
-        renderProducts();
-    }
-
-    function resetFilters() {
-        document.getElementById('warehouseSelect').value = 'ALL';
-        document.getElementById('categorySelect').value = 'ALL';
-        document.getElementById('searchInput').value = '';
-        applyFilters();
-    }
-
-    function loadMore() {
-        visibleCount += 100;
-        renderProducts();
-    }
-
-    function getRevCount(name) {
-        const custom = JSON.parse(localStorage.getItem('dc_rev_' + name) || '[]');
-        let hash = 0;
-        for (let i = 0; i < name.length; i++) hash = ((hash << 5) - hash) + name.charCodeAt(i);
-        return (Math.abs(hash) % 4) + 1 + custom.length;
-    }
-
-    function renderProducts() {
-        const grid = document.getElementById('productsGrid');
-        const slice = filteredProducts.slice(0, visibleCount);
-        document.getElementById('statsText').innerText = `Показано ${slice.length} із ${filteredProducts.length} товарів`;
-
-        grid.innerHTML = slice.map((p, idx) => `
-            <div class="card">
-                <div class="card-img" onclick="openDetail(${idx})">
-                    <img src="${p.image}" loading="lazy" alt="">
-                </div>
-                <div class="card-body" onclick="openDetail(${idx})">
-                    <div class="cat-tag">${p.category}</div>
-                    <div class="card-title">${p.name}</div>
-                </div>
-                <div class="card-footer" style="flex-direction:column !important; align-items:stretch !important; gap:5px !important;">
-                    <div style="display:flex; align-items:center; justify-content:space-between; width:100%;">
-                        <span class="price" style="font-size:16px !important; font-weight:800; color:#0f172a;">${p.price} грн</span>
-                        <span style="color:#15803d; font-size:10px !important; font-weight:700; white-space:nowrap;">✓ Є в наявності</span>
-                    </div>
-                    <div style="display:flex; align-items:center; gap:4px; width:100%;">
-                        <button type="button" data-idx="${idx}" onclick="event.stopPropagation(); openReviewsByIdx(this)" style="flex:1; background:#fef3c7; color:#92400e; border:1px solid #fcd34d; border-radius:6px; padding:5px 2px !important; font-size:10px !important; font-weight:700; cursor:pointer; white-space:nowrap;">⭐ Відгуки</button>
-                        <button type="button" onclick="addToCart(${idx}, false)" title="Додати в кошик" style="flex:1; background:linear-gradient(135deg, #0284c7 0%, #0369a1 100%); color:#fff; border:none; border-radius:6px; padding:4px 2px !important; display:flex; align-items:center; justify-content:center; gap:3px; cursor:pointer; white-space:nowrap;">
-                            <span class="card-season-ico" style="font-size:10px; opacity:0.95;">${seasonOff ? "" : (getSeasonKey()==="winter"?"❄️":getSeasonKey()==="spring"?"🌸":getSeasonKey()==="summer"?"☀️":"🍂")}</span>
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1.5" fill="#ffffff"></circle><circle cx="19" cy="21" r="1.5" fill="#ffffff"></circle><path d="M2.5 3h3l2.4 11.2a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 1.9-1.4L22 7H6.2"></path></svg>
-                        </button>
-                        <button type="button" onclick="addToCart(${idx}, true)" style="flex:1; background:#16a34a; color:#fff; border:none; border-radius:6px; padding:5px 2px !important; font-size:10px !important; font-weight:700; cursor:pointer; white-space:nowrap;">⚡ Купити</button>
-                    </div>
-                </div>
-            </div>
-        `).join('');
-
-        document.getElementById('loadMoreWrap').style.display = visibleCount < filteredProducts.length ? 'block' : 'none';
-    }
-
-    function openDetail(idx) {
-        const p = filteredProducts[idx];
-        if (!p) return;
-        document.getElementById('detailTitle').innerText = p.name;
-        document.getElementById('detailImg').src = p.image;
-        document.getElementById('detailPrice').innerText = p.price + ' грн';
-
-        const thumbs = document.getElementById('detailThumbs');
-        const imgs = (p.images && p.images.length > 1) ? p.images : [];
-        thumbs.innerHTML = imgs.map(src => `<img src="${src}" onclick="document.getElementById('detailImg').src='${src}'" style="width:48px; height:48px; object-fit:contain; border:1px solid #cbd5e1; border-radius:6px; cursor:pointer; padding:2px;">`).join('');
-
-        const vWrap = document.getElementById('detailVideoWrap');
-        const vFrame = document.getElementById('detailVideo');
-        if (p.video) { vFrame.src = 'https://www.youtube' + '.com/embed/' + p.video; vWrap.style.display = 'block'; }
-        else { vFrame.src = ''; vWrap.style.display = 'none'; }
-
-        const descEl = document.getElementById('detailDesc');
-        descEl.style.display = 'none';
-        descEl.innerText = p.description || 'Опис та характеристики уточнюються.';
-
-        document.getElementById('detailRevBtn').onclick = () => openReviews(p.name);
-        document.getElementById('detailCartBtn').onclick = () => { addToCart(idx, false); closeModal('detailModal'); };
-        document.getElementById('detailBuyBtn').onclick = () => { closeModal('detailModal'); addToCart(idx, true); };
-        openModal('detailModal');
-    }
-
-    function toggleDesc() {
-        const d = document.getElementById('detailDesc');
-        d.style.display = d.style.display === 'none' ? 'block' : 'none';
-    }
-
-    function openReviewsByIdx(btn) {
-        const idx = parseInt(btn.getAttribute('data-idx'));
-        if (filteredProducts[idx]) openReviews(filteredProducts[idx].name);
-    }
-
-    function openReviews(name) {
-        currentReviewProd = name;
-        document.getElementById('revProdTitle').innerText = '⭐ Відгуки: ' + name.slice(0, 45);
-        const defaults = [
-            { author: 'Олександр К.', stars: 5, text: 'Якість чудова, прийшло швидко Новою Поштою. Рекомендую!' },
-            { author: 'Марина В.', stars: 5, text: 'Повністю відповідає опису і фото, дуже задоволена покупкою.' }
-        ];
-        const custom = JSON.parse(localStorage.getItem('dc_rev_' + name) || '[]');
-        const all = [...custom, ...defaults];
-        document.getElementById('reviewsList').innerHTML = all.map(r => `
-            <div style="background:#f8fafc; padding:9px; border-radius:8px; border:1px solid #e2e8f0; margin-bottom:6px;">
-                <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; margin-bottom:3px;">
-                    <span>${r.author}</span><span style="color:#d97706;">${'⭐'.repeat(r.stars)}</span>
-                </div>
-                <div style="font-size:12.5px; color:#334155;">${r.text}</div>
-            </div>
-        `).join('');
-        openModal('reviewsModal');
-    }
-
-    function saveReview() {
-        const author = document.getElementById('revAuthor').value.trim() || 'Покупець';
-        const stars = parseInt(document.getElementById('revStars').value);
-        const text = document.getElementById('revText').value.trim();
-        if (!text) return alert('Напишіть текст відгуку');
-        const key = 'dc_rev_' + currentReviewProd;
-        const custom = JSON.parse(localStorage.getItem(key) || '[]');
-        custom.unshift({ author, stars, text });
-        localStorage.setItem(key, JSON.stringify(custom));
-        document.getElementById('revText').value = '';
-        openReviews(currentReviewProd);
-        renderProducts();
-    }
-
-    function addToCart(idx, buyNow) {
-        const p = filteredProducts[idx];
-        if (!p) return;
-        const existing = cart.find(item => item.name === p.name);
-        if (existing) existing.qty += 1;
-        else cart.push({ name: p.name, price: p.price, image: p.image, warehouse: p.warehouse || 'Склад №1', qty: 1 });
-        saveCart();
-        if (buyNow) { openCart(); goToCheckout(); }
-    }
-
-    function saveCart() {
-        localStorage.setItem('dc_cart', JSON.stringify(cart));
-        updateCartBadge();
-    }
-
-    function updateCartBadge() {
-        const totalQty = cart.reduce((s, i) => s + i.qty, 0);
-        const badge = document.getElementById('sticky-cart-count');
-        if (badge) badge.innerText = totalQty;
-    }
-
-    function openCart() {
-        backToCart();
-        renderCart();
-        document.getElementById('cartOverlay').classList.add('open');
-    }
-
-    function closeCart() {
-        document.getElementById('cartOverlay').classList.remove('open');
-    }
-
-    function renderCart() {
-        const list = document.getElementById('cartItemsList');
-        const totalQty = cart.reduce((s, i) => s + i.qty, 0);
-        const totalSum = cart.reduce((s, i) => s + i.price * i.qty, 0);
-        document.getElementById('drawerCount').innerText = totalQty;
-        document.getElementById('drawerTotal').innerText = totalSum + ' грн';
-        document.getElementById('checkoutCount').innerText = totalQty;
-        document.getElementById('checkoutTotal').innerText = totalSum + ' грн';
-
-        if (!cart.length) {
-            list.innerHTML = '<div style="text-align:center; color:#64748b; padding:40px 10px;">Кошик порожній</div>';
-            return;
-        }
-        list.innerHTML = cart.map((item, i) => `
-            <div style="display:flex; gap:10px; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom: 78px; margin-bottom: 78px;">
-                <img src="${item.image}" style="width:52px; height:52px; object-fit:contain; border:1px solid #e2e8f0; border-radius:6px; padding:2px;">
-                <div style="flex:1; min-width:0;">
-                    <div style="font-size:12.5px; font-weight:600; color:#0f172a; margin-bottom:4px; line-height:1.25;">${item.name}</div>
-                    <div style="font-size:13px; font-weight:800; color:#16a34a;">${item.price * item.qty} грн</div>
-                </div>
-                <div class="qty-box" style="display:flex;">
-                    <button class="qty-btn" style="padding:4px 8px;" onclick="changeQty(${i}, -1)">-</button>
-                    <span style="padding:4px 8px; font-size:13px; font-weight:700;">${item.qty}</span>
-                    <button class="qty-btn" style="padding:4px 8px;" onclick="changeQty(${i}, 1)">+</button>
-                </div>
-                <button type="button" onclick="changeQty(${i}, -999)" title="Видалити товар" style="width:28px; height:28px; border-radius:50%; background:#fee2e2; border:1px solid #fca5a5; display:flex; align-items:center; justify-content:center; cursor:pointer; margin-left:5px; flex-shrink:0;"><svg width="14" height="14" viewBox="0 0 24 24" fill="#b91c1c" stroke="#7f1d1d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg></button>
-            </div>
-        `).join('');
-    }
-
-    function changeQty(i, delta) {
-        cart[i].qty += delta;
-        if (cart[i].qty <= 0) cart.splice(i, 1);
-        saveCart();
-        renderCart();
-    }
-
-    function goToCheckout() {
-        if (!cart.length) return alert('Додайте хоча б один товар у кошик!');
-        document.getElementById('drawerTitle').innerText = '🚚 Оформлення доставки та оплати';
-        document.getElementById('cartView').style.display = 'none';
-        document.getElementById('checkoutView').style.display = 'block';
-    }
-
-    function backToCart() {
-        document.getElementById('drawerTitle').innerText = '🛒 Ваш кошик';
-        document.getElementById('checkoutView').style.display = 'none';
-        document.getElementById('cartView').style.display = 'flex';
-    }
-
-    async function submitOrder() {
-        const name = document.getElementById('custName').value.trim();
-        const phone = document.getElementById('custPhone').value.trim();
-        const delivery = document.getElementById('custDelivery').value;
-        const city = document.getElementById('custCity').value.trim();
-        const payment = document.getElementById('custPayment').value;
-
-        if (!name || !phone || !city) return alert("Будь ласка, заповніть ім'я, телефон та адресу доставки!");
-
-        const btn = document.getElementById('confirmOrderBtn');
-        btn.disabled = true;
-        btn.innerText = '⏳ Відправка...';
-
-        const totalSum = cart.reduce((s, i) => s + i.price * i.qty, 0);
-        const itemsText = cart.map((item, idx) => `${idx + 1}. [${item.warehouse || 'Склад №1'}] ${item.name} — ${item.qty} шт × ${item.price} грн`).join('\n');
-        const msg = `🛍 НОВЕ ЗАМОВЛЕННЯ (DomoComfort)\n\n👤 Клієнт: ${name}\n📞 Телефон: ${phone}\n🚚 Доставка: ${delivery}\n📍 Адреса: ${city}\n💳 Оплата: ${payment}\n\n📦 Товари:\n${itemsText}\n\n💰 РАЗОМ: ${totalSum} грн`;
-
-        const tgUrl = 'https://api.telegram' + '.org/bot' + TG_TOKEN + '/sendMessage';
-
-        try {
-            await fetch(tgUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ chat_id: TG_CHAT_ID, text: msg })
-            });
-            alert('✅ Дякуємо! Ваше замовлення прийнято.');
-            cart = [];
-            saveCart();
-            closeCart();
-        } catch (e) {
-            alert('Помилка з\'єднання. Перевірте інтернет і спробуйте ще раз.');
-        } finally {
-            btn.disabled = false;
-            btn.innerText = '✅ Підтвердити';
-        }
-    }
-
-    function openModal(id) { document.getElementById(id).style.display = 'flex'; }
-    function closeModal(id) {
-        document.getElementById(id).style.display = 'none';
-        if (id === 'detailModal') document.getElementById('detailVideo').src = '';
-    }
-
-    let seasonOff = localStorage.getItem('dc_season_off') === '1';
-    let snowInterval = null;
-
-    function getSeasonKey() {
-        const m = new Date().getMonth();
-        if (m === 11 || m === 0 || m === 1) return 'winter';
-        if (m >= 2 && m <= 4) return 'spring';
-        if (m >= 5 && m <= 7) return 'summer';
-        return 'autumn';
-    }
-
-    function toggleSeason() {
-        seasonOff = !seasonOff;
-        localStorage.setItem('dc_season_off', seasonOff ? '1' : '0');
-        applySeasonTheme();
-    }
-
-    function applySeasonTheme() {
-        const btn = document.getElementById('seasonToggleBtn');
-        const fc = document.getElementById('floatingCart');
-        const bgEl = document.getElementById('cartSeasonBg');
-        const hatEl = document.getElementById('cartSeasonHat');
-        const s = getSeasonKey();
-
-        const shapes = {
-            winter: '<svg viewBox="0 0 100 100" width="74" height="74" style="filter:drop-shadow(0 4px 10px rgba(2,132,199,0.5));"><g stroke="#38bdf8" stroke-width="9" stroke-linecap="round"><line x1="50" y1="6" x2="50" y2="94"/><line x1="12" y1="28" x2="88" y2="72"/><line x1="88" y1="28" x2="12" y2="72"/><polyline points="38,18 50,28 62,18" fill="none"/><polyline points="38,82 50,72 62,82" fill="none"/><polyline points="17,41 30,39 27,26" fill="none"/><polyline points="83,59 70,61 73,74" fill="none"/><polyline points="73,26 70,39 83,41" fill="none"/><polyline points="27,74 30,61 17,59" fill="none"/></g><circle cx="50" cy="50" r="24" fill="#0284c7" stroke="#ffffff" stroke-width="3"/></svg>',
-            spring: '<svg viewBox="0 0 100 100" width="74" height="74"><g fill="#f472b6" stroke="#ffffff" stroke-width="2"><circle cx="50" cy="24" r="18"/><circle cx="75" cy="42" r="18"/><circle cx="65" cy="72" r="18"/><circle cx="35" cy="72" r="18"/><circle cx="25" cy="42" r="18"/></g><circle cx="50" cy="50" r="23" fill="#db2777" stroke="#ffffff" stroke-width="3"/></svg>',
-            summer: '<svg viewBox="0 0 100 100" width="74" height="74"><g stroke="#fbbf24" stroke-width="8" stroke-linecap="round"><line x1="50" y1="5" x2="50" y2="95"/><line x1="5" y1="50" x2="95" y2="50"/><line x1="18" y1="18" x2="82" y2="82"/><line x1="82" y1="18" x2="18" y2="82"/></g><circle cx="50" cy="50" r="25" fill="#f59e0b" stroke="#ffffff" stroke-width="3"/></svg>',
-            autumn: '<svg viewBox="0 0 100 100" width="74" height="74"><path d="M50 6 L61 28 L85 22 L73 46 L94 58 L68 68 L74 90 L50 78 L26 90 L32 68 L6 58 L27 46 L15 22 L39 28 Z" fill="#ea580c" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"/><circle cx="50" cy="52" r="22" fill="#c2410c"/></svg>'
-        };
-        const hats = {
-            winter: '<svg viewBox="0 0 40 32" width="32" height="26"><path d="M6 24 C10 8, 24 4, 34 12 C28 14, 24 19, 25 24 Z" fill="#dc2626"/><circle cx="35" cy="13" r="4" fill="#ffffff"/><rect x="4" y="22" width="23" height="5.5" rx="2.7" fill="#ffffff"/></svg>',
-            spring: '', summer: '', autumn: ''
-        };
-
-        if (seasonOff) {
-            btn.innerText = '❄️ Тема: Вимк';
-            fc.style.background = 'linear-gradient(135deg, #16a34a 0%, #15803d 100%)';
-            fc.style.border = '3px solid #0284c7';
-            fc.style.boxShadow = '0 6px 18px rgba(0,0,0,0.35)';
-            bgEl.innerHTML = ''; hatEl.innerHTML = '';
-            if (snowInterval) { clearInterval(snowInterval); snowInterval = null; }
-            document.querySelectorAll('.card-season-ico').forEach(el => el.innerText = '');
-        } else {
-            btn.innerText = '❄️ Тема: Увімк';
-            fc.style.background = 'transparent'; fc.style.border = 'none'; fc.style.boxShadow = 'none';
-            bgEl.innerHTML = shapes[s]; hatEl.innerHTML = hats[s];
-            const cIco = s === 'winter' ? '❄️' : (s === 'spring' ? '🌸' : (s === 'summer' ? '☀️' : '🍂'));
-            document.querySelectorAll('.card-season-ico').forEach(el => el.innerText = cIco);
-            if (!snowInterval) {
-                const flake = s === 'winter' ? '❄️' : (s === 'spring' ? '🌸' : (s === 'summer' ? '☀️' : '🍂'));
-                snowInterval = setInterval(() => {
-                    const el = document.createElement('div');
-                    el.className = 'snowflake';
-                    el.innerText = flake;
-                    el.style.left = Math.random() * 98 + 'vw';
-                    el.style.fontSize = (10 + Math.random() * 10) + 'px';
-                    el.style.opacity = 0.5 + Math.random() * 0.4;
-                    el.style.animationDuration = (5 + Math.random() * 4) + 's';
-                    document.body.appendChild(el);
-                    setTimeout(() => el.remove(), 9000);
-                }, 900);
-            }
-        }
-    }
-
-    (function() {
-        const fc = document.getElementById('floatingCart');
-        let isDragging = false, moved = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
-        function onStart(e) {
-            const pt = e.touches ? e.touches[0] : e;
-            const rect = fc.getBoundingClientRect();
-            isDragging = true; moved = false; startX = pt.clientX; startY = pt.clientY;
-            origLeft = rect.left; origTop = rect.top; fc.style.cursor = 'grabbing';
-        }
-        function onMove(e) {
-            if (!isDragging) return;
-            const pt = e.touches ? e.touches[0] : e;
-            const dx = pt.clientX - startX, dy = pt.clientY - startY;
-            if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
-            if (moved) {
-                if (e.cancelable) e.preventDefault();
-                const w = document.documentElement.clientWidth || window.innerWidth;
-                const h = document.documentElement.clientHeight || window.innerHeight;
-                fc.style.right = 'auto'; fc.style.bottom = 'auto';
-                fc.style.left = Math.min(Math.max(6, origLeft + dx), w - 64) + 'px';
-                fc.style.top = Math.min(Math.max(6, origTop + dy), h - 64) + 'px';
-            }
-        }
-        function onEnd() {
-            if (!isDragging) return;
-            isDragging = false; fc.style.cursor = 'grab';
-            if (!moved) openCart();
-        }
-        fc.addEventListener('mousedown', onStart);
-        window.addEventListener('mousemove', onMove);
-        window.addEventListener('mouseup', onEnd);
-        fc.addEventListener('touchstart', onStart, { passive: false });
-        window.addEventListener('touchmove', onMove, { passive: false });
-        window.addEventListener('touchend', onEnd);
-    })();
-
-    initFilters();
-    renderProducts();
-    updateCartBadge();
-    applySeasonTheme();
-</script>
-
-
-
-
-
-
-
-
-
-<script>
-(function() {
-  let whOpen = false;
-
-  function getAllProducts() {
-    if (typeof products !== 'undefined' && Array.isArray(products)) return products;
-    if (typeof PRODUCTS !== 'undefined' && Array.isArray(PRODUCTS)) return PRODUCTS;
-    if (window.products && Array.isArray(window.products)) return window.products;
-    return [];
-  }
-
-  function updateCustomCartFooter() {
-    const overlay = document.getElementById('cartOverlay');
-    const floatingCart = document.getElementById('floatingCart');
-    const drawerTitle = document.getElementById('drawerTitle');
-
-    // Круглий хрестик у шапці кошика з відтінком як у смітника та білим символом
-    if (drawerTitle && drawerTitle.parentElement) {
-      const closeBtn = drawerTitle.parentElement.querySelector('button');
-      if (closeBtn && !closeBtn.dataset.styledClose) {
-        closeBtn.dataset.styledClose = '1';
-        closeBtn.style.cssText = 'width:36px;height:36px;min-width:36px;min-height:36px;padding:0;border-radius:50%;background:rgba(239,68,68,0.22);border:1px solid rgba(239,68,68,0.45);color:#ffffff;font-size:18px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;line-height:1;';
-      }
-    }
-
-    if (!overlay) return;
-    const isOpen = getComputedStyle(overlay).display !== 'none';
-
-    if (floatingCart) {
-      floatingCart.style.display = isOpen ? 'none' : 'flex';
-    }
-
-    const drawerTotal = document.getElementById('drawerTotal');
-    if (!isOpen || !drawerTotal) return;
-
-    const totalSpan = drawerTotal.parentElement;
-    const footerRow = totalSpan ? totalSpan.parentElement : null;
-    if (!footerRow) return;
-
-    const footerBox = footerRow.parentElement;
-    if (footerBox) {
-      footerBox.style.paddingTop = '10px';
-      footerBox.style.paddingBottom = '10px';
-    }
-    footerRow.style.marginBottom = '10px';
-
-    let itemsCount = 0;
-    const dc = document.getElementById('drawerCount');
-    if (dc && dc.textContent) {
-      itemsCount = parseInt(dc.textContent.replace(/\D/g, ''), 10) || 0;
-    }
-
-    footerRow.querySelectorAll('span').forEach(sp => {
-      if (sp !== totalSpan && !totalSpan.contains(sp) && sp.id !== 'cart-qty-circle' && /Товар/i.test(sp.textContent || '')) {
-        if (!itemsCount) {
-          const digits = (sp.textContent || '').replace(/\D/g, '');
-          if (digits) itemsCount = parseInt(digits, 10);
-        }
-        sp.style.display = 'none';
-      }
-    });
-
-    const list = getAllProducts();
-    const whSet = new Set();
-    let cartData = null;
-    try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const val = JSON.parse(localStorage.getItem(localStorage.key(i)));
-        if (Array.isArray(val) && val.length > 0 && val[0] && (val[0].name || val[0].id)) {
-          cartData = val;
-          break;
-        }
-      }
-    } catch(e) {}
-
-    if (cartData) {
-      if (!itemsCount) {
-        itemsCount = cartData.reduce((sum, item) => sum + (Number(item.qty || item.quantity || 1)), 0);
-      }
-      cartData.forEach(c => {
-        if (c.warehouse) { whSet.add(c.warehouse); return; }
-        const found = list.find(p => String(p.id) === String(c.id) || (p.name && c.name && p.name.trim() === c.name.trim()));
-        if (found && found.warehouse) whSet.add(found.warehouse);
-      });
-    }
-
-    const itemsListEl = document.getElementById('cartItemsList');
-    if (whSet.size === 0 && itemsListEl && list.length > 0) {
-      itemsListEl.querySelectorAll('div, span, p, b, strong').forEach(el => {
-        if (el.children.length > 0) return;
-        const t = (el.textContent || '').trim();
-        if (t.length < 6 || t.length > 140) return;
-        const found = list.find(p => p.name && (t === p.name.trim() || t.startsWith(p.name.trim().slice(0, 24))));
-        if (found && found.warehouse) whSet.add(found.warehouse);
-      });
-    }
-
-    const whCount = whSet.size || 1;
-
-    footerRow.style.display = 'flex';
-    footerRow.style.justifyContent = 'space-between';
-    footerRow.style.alignItems = 'center';
-    footerRow.style.gap = '8px';
-
-    let leftGroup = document.getElementById('cart-left-summary');
-    if (!leftGroup) {
-      leftGroup = document.createElement('div');
-      leftGroup.id = 'cart-left-summary';
-      leftGroup.style.cssText = 'display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;';
-      footerRow.insertBefore(leftGroup, footerRow.firstChild);
-      leftGroup.appendChild(totalSpan);
-    }
-
-    let badge = document.getElementById('cart-qty-circle');
-    if (!badge) {
-      badge = document.createElement('span');
-      badge.id = 'cart-qty-circle';
-      badge.title = 'Кількість товарів у кошику';
-      badge.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 7px;border-radius:999px;background:#0f172a;color:#ffffff;font-size:13px;font-weight:800;';
-      leftGroup.insertBefore(badge, totalSpan);
-    }
-    badge.textContent = itemsCount > 0 ? String(itemsCount) : '1';
-    badge.style.display = 'inline-flex';
-
-    let pill = document.getElementById('cart-wh-pill-btn');
-    if (!pill) {
-      pill = document.createElement('button');
-      pill.id = 'cart-wh-pill-btn';
-      pill.type = 'button';
-      pill.onclick = function(e) {
-        e.preventDefault();
-        e.stopPropagation();
-        whOpen = !whOpen;
-        updateCustomCartFooter();
-      };
-      footerRow.appendChild(pill);
-    }
-
-    const multi = whCount > 1;
-    pill.style.cssText = 'border-radius:999px;padding:6px 13px;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;flex-shrink:0;' +
-      (multi ? 'background:#fef3c7;color:#b45309;border:1.5px solid #f59e0b;' : 'background:#e0f2fe;color:#0369a1;border:1.5px solid #38bdf8;');
-    pill.textContent = (multi ? '🏭 Складів: ' : '🏭 Склад: ') + whCount + ' ▾';
-
-    let popup = document.getElementById('cart-wh-popup');
-    if (whOpen) {
-      if (!popup) {
-        popup = document.createElement('div');
-        popup.id = 'cart-wh-popup';
-        footerRow.parentNode.insertBefore(popup, footerRow.nextSibling);
-      }
-      const listHtml = whSet.size > 0
-        ? Array.from(whSet).map(w => '• ' + w).join('<br>')
-        : '• Основний склад DomoComfort';
-      popup.style.cssText = 'margin:6px 0 10px;padding:10px 12px;border-radius:12px;font-size:13px;line-height:1.45;' +
-        (multi ? 'background:#fffbeb;border:1px solid #f59e0b;color:#92400e;' : 'background:#f0f9ff;border:1px solid #7dd3fc;color:#075985;');
-      popup.innerHTML = (multi
-        ? '<b>⚠️ Обрано товари з ' + whCount + ' різних складів.</b><br>Вони поїдуть окремими посилками (доставка оплачується за кожну посилку окремо):<br>'
-        : '<b>✅ Усі товари з 1 складу — поїдуть однією посилкою:</b><br>') + listHtml;
-    } else if (popup) {
-      popup.remove();
-    }
-  }
-
-  setInterval(updateCustomCartFooter, 250);
-})();
-</script>
-
-
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-  document.querySelectorAll('button, a, div').forEach(el => {
-    if (el.children.length <= 2 && /Умови\s+складів/i.test(el.textContent || '') && (el.textContent || '').trim().length < 30) {
-      el.remove();
-    }
-  });
-});
-</script>
-
-</body>
-</html>
