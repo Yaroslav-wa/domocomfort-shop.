@@ -1,4 +1,4 @@
-import urllib.request, xml.etree.ElementTree as ET, json, re, time, os
+import urllib.request, xml.etree.ElementTree as ET, json, re, html as html_lib, time, os
 
 XML_URL = os.environ["XML_URL"]
 req = urllib.request.Request(XML_URL, headers={"User-Agent": "Mozilla/5.0"})
@@ -9,6 +9,15 @@ for c in root.findall(".//category"):
     cid = c.get("id")
     if cid and c.text:
         cats[cid] = c.text.strip()
+
+def clean_html_text(raw):
+    if not raw:
+        return ""
+    txt = html_lib.unescape(raw)
+    txt = re.sub(r"<(br|p|div|li|tr|h[1-6])[^>]*>", "\n", txt, flags=re.I)
+    txt = re.sub(r"<[^>]+>", "", txt)
+    lines = [re.sub(r"[ \t]+", " ", ln).strip() for ln in txt.splitlines()]
+    return "\n".join([ln for ln in lines if ln])
 
 old_products = {}
 if os.path.exists("products.js"):
@@ -59,9 +68,15 @@ for offer in root.findall(".//offer"):
     cat_el = offer.find("categoryId")
     cat_name = cats.get((cat_el.text or "").strip(), "Інше") if cat_el is not None else "Інше"
     pics = [(p.text or "").strip() for p in offer.findall("picture") if p.text and p.text.strip()]
-    img = pics[0] if pics else ""
+
     desc_el = offer.find("description_ua") if offer.find("description_ua") is not None else offer.find("description")
-    desc = (desc_el.text or "").strip() if desc_el is not None else ""
+    raw_desc = (desc_el.text or "").strip() if desc_el is not None else ""
+    extra_imgs = re.findall(r'<img[^>]+src=["\']([^"\']+)["\']', html_lib.unescape(raw_desc), flags=re.I)
+    for u in extra_imgs:
+        if u not in pics:
+            pics.append(u)
+    img = pics[0] if pics else ""
+    desc = clean_html_text(raw_desc)
 
     code_src = vcode or oid
     m = re.match(r"^([А-ЯІЇЄҐA-Za-z]{1,6})[\-\s_\/]?\d+", code_src)
@@ -73,9 +88,8 @@ for offer in root.findall(".//offer"):
 
     old = old_products.get(oid, {})
     final_name = old.get("name") if old.get("name") and re.search(r"[іїєґІЇЄҐ]", old.get("name", "")) else name
-    final_desc = old.get("description") if old.get("description") and re.search(r"[іїєґІЇЄҐ]", old.get("description", "")) else desc
-
-    status = "in"
+    old_desc = clean_html_text(old.get("description", ""))
+    final_desc = old_desc if old_desc and re.search(r"[іїєґІЇЄҐ]", old_desc) else desc
 
     new_list.append({
         "id": oid,
@@ -84,9 +98,10 @@ for offer in root.findall(".//offer"):
         "price": sell_price,
         "category": cat_name,
         "image": img,
+        "images": pics,
         "description": final_desc,
         "warehouse": warehouse,
-        "status": status
+        "status": "in"
     })
 
 if len(new_list) > 500:
@@ -98,17 +113,5 @@ if len(new_list) > 500:
     html = re.sub(r"products\.js(\?v=\d+)?", f"products.js?v={v}", html)
     with open("index.html", "w", encoding="utf-8") as f:
         f.write(html)
-    sw_code = (
-        "const CACHE_NAME = 'domocomfort-" + str(v) + "';\n"
-        "self.addEventListener('install', e => self.skipWaiting());\n"
-        "self.addEventListener('activate', e => {\n"
-        "  e.waitUntil(caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k)))).then(() => self.clients.claim()));\n"
-        "});\n"
-        "self.addEventListener('fetch', e => {\n"
-        "  e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));\n"
-        "});\n"
-    )
-    with open("sw.js", "w", encoding="utf-8") as f:
-        f.write(sw_code)
 
-print("Товарів в наявності:", len(new_list))
+print("Оновлено товарів з фото та чистим описом:", len(new_list))
