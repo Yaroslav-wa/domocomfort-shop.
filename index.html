@@ -1010,18 +1010,57 @@ document.addEventListener('DOMContentLoaded', () => {
 })();
 </script>
 <style>
+  main, .container, .catalog-wrapper, #grid, .grid, .products-grid {
+    width: 100% !important;
+    max-width: 1400px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
   #grid, .grid, .products-grid {
     display: grid !important;
-    grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)) !important;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) !important;
     gap: 16px !important;
-    width: 100% !important;
-    max-width: 100% !important;
+  }
+  #promoFilterBtn {
+    background: linear-gradient(135deg, #ef4444, #dc2626);
+    color: #fff;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(220,38,38,0.3);
+    transition: transform 0.15s;
+  }
+  #promoFilterBtn.active {
+    outline: 3px solid #fde047;
+    transform: scale(1.04);
   }
 </style>
 <script>
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister()));
   }
+  document.addEventListener('DOMContentLoaded', () => {
+    const catBtn = Array.from(document.querySelectorAll('button')).find(b => /усі категорії/i.test(b.textContent || ''));
+    if (catBtn && catBtn.parentElement && !document.getElementById('promoFilterBtn')) {
+      const pBtn = document.createElement('button');
+      pBtn.id = 'promoFilterBtn';
+      pBtn.type = 'button';
+      pBtn.innerHTML = '🔥 Акція';
+      let onlyPromo = false;
+      pBtn.onclick = () => {
+        onlyPromo = !onlyPromo;
+        pBtn.classList.toggle('active', onlyPromo);
+        document.querySelectorAll('.card').forEach(card => {
+          const isPromoCard = card.innerHTML.includes('🔥 Акція');
+          card.style.display = (!onlyPromo || isPromoCard) ? '' : 'none';
+        });
+      };
+      catBtn.parentElement.insertBefore(pBtn, catBtn.nextSibling);
+    }
+  });
 </script>
 </body>
 </html>
