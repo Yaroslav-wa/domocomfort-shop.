@@ -302,8 +302,10 @@
             <h3 id="detailTitle" style="font-size:15px; line-height:1.3;"></h3>
             <span class="close" onclick="closeModal('detailModal')">&times;</span>
         </div>
-         <div style="text-align:center; margin: 0 0 10px 0; background:#fff; padding:8px; border-radius:10px; border:1px solid #e2e8f0;">
+         <div style="text-align:center; margin: 0 0 10px 0; background:#fff; padding:8px; border-radius:10px; border:1px solid #e2e8f0; position:relative;">
+            <button type="button" id="prevPhotoBtn" onclick="stepDetailPhoto(-1)" title="Попереднє фото" style="position:absolute; left:10px; top:165px; transform:translateY(-50%); width:38px; height:38px; border-radius:50%; border:1px solid #cbd5e1; background:rgba(255,255,255,0.92); color:#0f172a; font-size:16px; cursor:pointer; display:none; align-items:center; justify-content:center; box-shadow:0 2px 8px rgba(15,23,42,0.14); z-index:2;">&#9664;</button>
             <img id="detailImg" src="" alt="" style="width:330px; height:330px; max-width:100%; object-fit:contain; display:block; margin:0 auto;">
+            <button type="button" id="nextPhotoBtn" onclick="stepDetailPhoto(1)" title="Наступне фото" style="position:absolute; right:10px; top:165px; transform:translateY(-50%); width:38px; height:38px; border-radius:50%; border:1px solid #cbd5e1; background:rgba(255,255,255,0.92); color:#0f172a; font-size:16px; cursor:pointer; display:none; align-items:center; justify-content:center; box-shadow:0 2px 8px rgba(15,23,42,0.14); z-index:2;">&#9654;</button>
             <div id="detailThumbs" style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin-top:8px;"></div>
         </div>
         <div id="detailVideoWrap" style="display:none; margin-bottom: 12px;">
@@ -630,10 +632,28 @@
             if (src && !imgs.includes(src)) imgs.push(src);
         });
 
+         window.curDetailImgs = imgs;
+        window.curDetailIdx = 0;
+        window.setDetailPhoto = function(idx) {
+            if (!window.curDetailImgs || !window.curDetailImgs.length) return;
+            const len = window.curDetailImgs.length;
+            window.curDetailIdx = ((idx % len) + len) % len;
+            document.getElementById('detailImg').src = window.curDetailImgs[window.curDetailIdx];
+            document.querySelectorAll('#detailThumbs img').forEach((im, k) => {
+                im.style.borderColor = (k === window.curDetailIdx) ? '#0284c7' : '#cbd5e1';
+            });
+        };
+        window.stepDetailPhoto = function(dir) {
+            window.setDetailPhoto((window.curDetailIdx || 0) + dir);
+        };
+        const pBtn = document.getElementById('prevPhotoBtn');
+        const nBtn = document.getElementById('nextPhotoBtn');
+        if (pBtn) pBtn.style.display = imgs.length > 1 ? 'inline-flex' : 'none';
+        if (nBtn) nBtn.style.display = imgs.length > 1 ? 'inline-flex' : 'none';
         const thumbs = document.getElementById('detailThumbs');
-        thumbs.innerHTML = (imgs.length > 1)
-            ? imgs.map(src => `<img src="${src}" onclick="document.getElementById('detailImg').src='${src}'" style="width:52px; height:52px; object-fit:contain; border:1px solid #cbd5e1; border-radius:6px; cursor:pointer; padding:2px; background:#fff;">`).join('')
-            : '';
+        if (thumbs) {
+            thumbs.innerHTML = imgs.length > 1 ? imgs.map((src, idx) => `<img src="${src}" onclick="setDetailPhoto(${idx})" style="width:48px; height:48px; object-fit:cover; border-radius:6px; border:2px solid ${idx===0?'#0284c7':'#cbd5e1'}; cursor:pointer;">`).join('') : '';
+        }
 
         const vWrap = document.getElementById('detailVideoWrap');
         const vFrame = document.getElementById('detailVideo');
