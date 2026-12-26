@@ -15,41 +15,43 @@
         .filter-bar-row #whInfoBtn { background: #0284c7 !important; color: #fff !important; border: none !important; border-right: 1px solid rgba(255,255,255,0.25) !important; padding: 0 10px !important; font-size: 12.5px !important; font-weight: 700 !important; cursor: pointer !important; white-space: nowrap !important; }
         .filter-bar-row #warehouseSelect { background: #1e293b !important; color: #fff !important; border: none !important; padding: 0 9px !important; font-size: 12.5px !important; font-weight: 600 !important; cursor: pointer !important; outline: none !important; }
         .filter-bar-row #categorySelect { flex: 0 0 165px !important; max-width: 165px !important; height: 34px !important; padding: 0 9px !important; border-radius: 7px !important; font-size: 12.5px !important; }
-         @keyframes flamePulse {
-            0%, 100% { box-shadow: 0 2px 10px rgba(249, 115, 22, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.45); transform: scale(1); }
-            50% { box-shadow: 0 4px 16px rgba(251, 146, 60, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.6); transform: scale(1.02); }
+         @keyframes fireFlow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
         }
         @keyframes flameWiggle {
-            0%, 100% { transform: rotate(-4deg) scale(1); }
-            50% { transform: rotate(5deg) scale(1.12); }
+            0%, 100% { transform: rotate(-5deg) scale(1); }
+            50% { transform: rotate(6deg) scale(1.14); }
         }
         #promoFilterBtn {
-            flex: 0 0 auto !important;
+            flex: 0 0 155px !important;
+            max-width: 155px !important;
             height: 34px !important;
-            padding: 0 14px !important;
-            border-radius: 18px 18px 10px 10px !important;
-            background: linear-gradient(180deg, #fcd34d 0%, #fb923c 45%, #f43f5e 100%) !important;
+            padding: 0 12px !important;
+            border-radius: 7px !important;
+            background: linear-gradient(120deg, #f59e0b, #f97316, #f43f5e, #fb923c) !important;
+            background-size: 220% 220% !important;
+            animation: fireFlow 3s ease infinite !important;
             color: #ffffff !important;
-            border: 1.5px solid #fed7aa !important;
+            border: 1px solid #fdba74 !important;
             font-size: 12.5px !important;
-            font-weight: 800 !important;
-            text-shadow: 0 1px 2px rgba(154, 52, 18, 0.55) !important;
+            font-weight: 700 !important;
             cursor: pointer !important;
             white-space: nowrap !important;
             display: inline-flex !important;
             align-items: center !important;
             justify-content: center !important;
             gap: 4px !important;
-            animation: flamePulse 2.2s ease-in-out infinite !important;
+            box-shadow: 0 2px 6px rgba(249, 115, 22, 0.28) !important;
         }
         #promoFilterBtn::first-letter {
             display: inline-block;
-            animation: flameWiggle 1.4s ease-in-out infinite;
+            animation: flameWiggle 1.3s ease-in-out infinite;
         }
         #promoFilterBtn.active {
-            outline: 2.5px solid #fde047 !important;
-            background: linear-gradient(180deg, #fef08a 0%, #f97316 50%, #e11d48 100%) !important;
-            box-shadow: 0 0 18px rgba(250, 204, 21, 0.85) !important;
+            outline: 2px solid #fde047 !important;
+            filter: brightness(1.08) !important;
         }
         @media (max-width: 600px) {
             .wh-pc-txt { display: none !important; }
@@ -61,8 +63,8 @@
             .filter-bar-row .wh-split-box { grid-column: span 2 !important; width: 100% !important; height: 32px !important; display: flex !important; order: 3 !important; }
             .filter-bar-row #whInfoBtn { flex: 0 0 auto !important; padding: 0 5px !important; font-size: 10px !important; }
             .filter-bar-row #warehouseSelect { flex: 1 1 auto !important; min-width: 0 !important; max-width: none !important; padding: 0 4px !important; font-size: 10.5px !important; }
-            .filter-bar-row #promoFilterBtn { grid-column: span 2 !important; width: 100% !important; height: 32px !important; padding: 0 4px !important; font-size: 11px !important; order: 4 !important; }
-            .filter-bar-row #categorySelect { grid-column: span 2 !important; width: 100% !important; min-width: 0 !important; max-width: none !important; height: 32px !important; padding: 0 5px !important; font-size: 10.5px !important; order: 5 !important; }
+            .filter-bar-row #promoFilterBtn { grid-column: span 2 !important; width: 100% !important; max-width: none !important; height: 32px !important; border-radius: 7px !important; padding: 0 4px !important; font-size: 11px !important; order: 4 !important; }
+            .filter-bar-row #categorySelect { grid-column: span 2 !important; width: 100% !important; min-width: 0 !important; max-width: none !important; height: 32px !important; border-radius: 7px !important; padding: 0 5px !important; font-size: 10.5px !important; order: 5 !important; }
         }
         .snowflake { position: fixed; top: -20px; color: #fff; user-select: none; pointer-events: none; z-index: 9000; animation: fall linear forwards; }
         @keyframes fall { to { transform: translateY(105vh); } }
