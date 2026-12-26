@@ -23,10 +23,26 @@ if os.path.exists("products.js"):
 
 new_list = []
 for offer in root.findall(".//offer"):
-    avail_attr = offer.get("available", "true")
+    if offer.get("available", "true") == "false":
+        continue
     oid = str(offer.get("id") or "")
-    vcode_el = offer.find("vendorCode")
-    vcode = (vcode_el.text or "").strip() if vcode_el is not None else oid
+
+    vcode = ""
+    for tag in ["vendorCode", "article", "sku", "code"]:
+        el = offer.find(tag)
+        if el is not None and el.text and el.text.strip():
+            vcode = el.text.strip()
+            break
+    if not vcode:
+        for p in offer.findall("param"):
+            pname = (p.get("name") or "").lower()
+            if any(w in pname for w in ["артикул", "код", "sku", "article"]):
+                if p.text and p.text.strip():
+                    vcode = p.text.strip()
+                    break
+    if not vcode:
+        vcode = oid
+
     name_el = offer.find("name_ua") if offer.find("name_ua") is not None else offer.find("name")
     name = (name_el.text or "").strip() if name_el is not None else ""
     if not name:
@@ -68,7 +84,7 @@ for offer in root.findall(".//offer"):
     final_name = old.get("name") if old.get("name") and re.search(r"[іїєґІЇЄҐ]", old.get("name", "")) else name
     final_desc = old.get("description") if old.get("description") and re.search(r"[іїєґІЇЄҐ]", old.get("description", "")) else desc
 
-    status = "out" if avail_attr == "false" else ("promo" if old.get("status") == "promo" or is_promo else "in")
+    status = "promo" if old.get("status") == "promo" or is_promo else "in"
 
     new_list.append({
         "id": oid,
@@ -104,4 +120,4 @@ if len(new_list) > 500:
     with open("sw.js", "w", encoding="utf-8") as f:
         f.write(sw_code)
 
-print("Товарів оновлено:", len(new_list))
+print("Товарів в наявності:", len(new_list))
