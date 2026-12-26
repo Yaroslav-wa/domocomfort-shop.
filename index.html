@@ -722,7 +722,7 @@
                         body: JSON.stringify({
                             chat_id: TG_CHAT_ID,
                             photo: item.image,
-                            caption: `📦 Код: ${item.code || item.id}\n${item.name}\n${resolveItemWarehouse(item)} • ${item.qty} шт × ${item.price} грн`
+                            caption: `📦 Код: ${item.code || item.id}\n${item.name}\n${resolveItemWarehouse(item)}`
                         })
                     }).catch(() => {});
                 }
