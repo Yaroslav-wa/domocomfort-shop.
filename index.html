@@ -482,6 +482,8 @@
             await deferredPrompt.userChoice;
             deferredPrompt = null;
             return;
+        }if (typeof navigator.install === 'function') {
+            try { await navigator.install(); return; } catch (err) {}
         }
         const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
         if (isIOS) {
