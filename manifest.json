@@ -1,20 +1,17 @@
 {
-  "name": "DomoComfort — Маркетплейс товарів для дому та авто",
+  "name": "DomoComfort",
   "short_name": "DomoComfort",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#0284c7",
+  "background_color": "#0b192c",
+  "theme_color": "#133e63",
   "icons": [
     {
-      "src": "data:image/svg+xml;utf8,<svg xmlns=\"http://w3.org\" viewBox=\"0 0 512 512\"><defs><linearGradient id=\"g\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0%\" stop-color=\"%230284c7\"/><stop offset=\"100%\" stop-color=\"%230f172a\"/></linearGradient></defs><rect width=\"512\" height=\"512\" rx=\"115\" fill=\"url(%23g)\"/><path d=\"M120 150h46l34 165a28 28 0 0 0 28 22h128a28 28 0 0 0 27-20l30-112H180\" fill=\"none\" stroke=\"%23ffffff\" stroke-width=\"32\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"220\" cy=\"395\" r=\"24\" fill=\"%2338bdf8\"/><circle cx=\"355\" cy=\"395\" r=\"24\" fill=\"%2338bdf8\"/></svg>",
-      "sizes": "192x192",
-      "type": "image/svg+xml"
-    },
-    {
-      "src": "data:image/svg+xml;utf8,<svg xmlns=\"http://w3.org\" viewBox=\"0 0 512 512\"><defs><linearGradient id=\"g\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0%\" stop-color=\"%230284c7\"/><stop offset=\"100%\" stop-color=\"%230f172a\"/></linearGradient></defs><rect width=\"512\" height=\"512\" rx=\"115\" fill=\"url(%23g)\"/><path d=\"M120 150h46l34 165a28 28 0 0 0 28 22h128a28 28 0 0 0 27-20l30-112H180\" fill=\"none\" stroke=\"%23ffffff\" stroke-width=\"32\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"220\" cy=\"395\" r=\"24\" fill=\"%2338bdf8\"/><circle cx=\"355\" cy=\"395\" r=\"24\" fill=\"%2338bdf8\"/></svg>",
+      "src": "./icon-512.png",
       "sizes": "512x512",
-      "type": "image/svg+xml"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }
