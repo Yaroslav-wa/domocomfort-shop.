@@ -558,6 +558,11 @@
         renderCartItems();
     }
 
+    function resolveItemWarehouse(item) {
+        const found = validProducts.find(p => String(p.id) === String(item.id) || (p.code && item.code && String(p.code) === String(item.code)));
+        return (found && found.warehouse) ? found.warehouse : (item.warehouse || 'Склад: Основний склад');
+    }
+
     function updateCartBadge() {
         const count = cart.reduce((s, i) => s + i.qty, 0);
         const total = cart.reduce((s, i) => s + i.price * i.qty, 0);
@@ -580,7 +585,7 @@
         const pill = document.getElementById('cartWhPillBtn');
         const popup = document.getElementById('cartWhPopup');
         if (!pill || !popup) return;
-        const whList = [...new Set(cart.map(i => i.warehouse || 'Основний склад'))];
+        const whList = [...new Set(cart.map(i => resolveItemWarehouse(i)))];
         const whCount = whList.length || 1;
         const multi = whCount > 1;
 
@@ -597,7 +602,7 @@
         popup.style.background = multi ? '#fffbeb' : '#f0f9ff';
         popup.style.border = multi ? '1px solid #f59e0b' : '1px solid #7dd3fc';
         popup.style.color = multi ? '#92400e' : '#075985';
-        const itemsHtml = (whList.length ? whList : ['Основний склад']).map(w => '• ' + w).join('<br>');
+        const itemsHtml = (whList.length ? whList : ['Склад: Основний склад']).map(w => '• ' + w).join('<br>');
         popup.innerHTML = (multi
             ? `<b>⚠️ Обрано товари з ${whCount} різних складів.</b><br>Вони поїдуть окремими посилками (доставка оплачується за кожну посилку окремо):<br>`
             : `<b>✅ Усі товари з 1 складу — поїдуть однією посилкою:</b><br>`) + itemsHtml;
@@ -607,8 +612,12 @@
         const p = filteredProducts[idx];
         if (!p) return;
         const found = cart.find(i => String(i.id) === String(p.id));
-        if (found) found.qty += 1;
-        else cart.push({ id: p.id, code: p.code || p.id, name: p.name, price: p.price, image: p.image, warehouse: p.warehouse || 'Склад №1', qty: 1 });
+        if (found) {
+            found.qty += 1;
+            found.warehouse = p.warehouse || found.warehouse;
+        } else {
+            cart.push({ id: p.id, code: p.code || p.id, name: p.name, price: p.price, image: p.image, warehouse: p.warehouse || 'Склад: Основний склад', qty: 1 });
+        }
         saveCart();
         if (openNow) openCart();
     }
@@ -632,22 +641,26 @@
             box.innerHTML = '<div style="text-align:center; color:#64748b; padding:30px 10px;">🛒 Ваш кошик порожній</div>';
             return;
         }
-        box.innerHTML = cart.map((item, i) => `
-            <div style="display:flex; gap:10px; align-items:center; background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:8px; margin-bottom:8px;">
-                <img src="${item.image}" style="width:48px; height:48px; object-fit:contain; border-radius:6px;">
+        box.innerHTML = cart.map((item, i) => {
+            const wh = resolveItemWarehouse(item);
+            return `
+            <div style="display:flex; gap:10px; align-items:center; background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:9px 10px; margin-bottom:8px; box-shadow:0 1px 3px rgba(15,23,42,0.04);">
+                <img src="${item.image}" style="width:50px; height:50px; object-fit:contain; border-radius:8px; background:#f8fafc; padding:2px; border:1px solid #f1f5f9;">
                 <div style="flex:1; min-width:0;">
                     <div style="font-size:12.5px; font-weight:700; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${item.name}</div>
-                    <div style="font-size:11px; color:#64748b;">Код: ${item.code || item.id} • ${item.warehouse}</div>
-                    <div style="font-size:13px; font-weight:800; color:#16a34a;">${item.price * item.qty} грн</div>
+                    <div style="font-size:11px; color:#64748b; margin-top:1px;">Код: ${item.code || item.id} • <b style="color:#0369a1;">${wh}</b></div>
+                    <div style="font-size:13.5px; font-weight:800; color:#16a34a; margin-top:2px;">${item.price * item.qty} грн</div>
                 </div>
-                <div style="display:flex; align-items:center; gap:5px;">
-                    <button onclick="changeQty(${i}, -1)" style="width:24px; height:24px; border-radius:6px; border:1px solid #cbd5e1; background:#f8fafc; font-weight:700;">-</button>
-                    <span style="font-size:13px; font-weight:700; min-width:16px; text-align:center;">${item.qty}</span>
-                    <button onclick="changeQty(${i}, 1)" style="width:24px; height:24px; border-radius:6px; border:1px solid #cbd5e1; background:#f8fafc; font-weight:700;">+</button>
-                    <button onclick="removeFromCart(${i})" title="Видалити товар" style="width:26px; height:26px; border-radius:6px; border:1px solid #fecaca; background:#fee2e2; color:#dc2626; font-size:13px; display:inline-flex; align-items:center; justify-content:center; margin-left:2px;">🗑️</button>
+                <div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
+                    <button onclick="changeQty(${i}, -1)" style="width:26px; height:26px; border-radius:7px; border:1px solid #cbd5e1; background:#f8fafc; color:#0f172a; font-size:14px; font-weight:800;">−</button>
+                    <span style="font-size:13.5px; font-weight:800; min-width:18px; text-align:center; color:#0f172a;">${item.qty}</span>
+                    <button onclick="changeQty(${i}, 1)" style="width:26px; height:26px; border-radius:7px; border:1px solid #cbd5e1; background:#f8fafc; color:#0f172a; font-size:14px; font-weight:800;">+</button>
+                    <button onclick="removeFromCart(${i})" title="Видалити з кошика" style="width:30px; height:30px; border-radius:8px; border:none; background:linear-gradient(180deg, #f87171 0%, #dc2626 100%); color:#ffffff; box-shadow:0 2px 6px rgba(220,38,38,0.4); display:inline-flex; align-items:center; justify-content:center; margin-left:4px;">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
+                    </button>
                 </div>
-            </div>
-        `).join('');
+            </div>`;
+        }).join('');
     }
 
     function openCart() {
@@ -692,7 +705,7 @@
         btn.innerText = '⏳ Відправка...';
 
         const totalSum = cart.reduce((s, i) => s + i.price * i.qty, 0);
-        const itemsText = cart.map((item, idx) => `${idx + 1}. [Код: ${item.code || item.id}] ${item.name} (${item.warehouse}) — ${item.qty} шт × ${item.price} грн`).join('\n');
+        const itemsText = cart.map((item, idx) => `${idx + 1}. [Код: ${item.code || item.id}] ${item.name} (${resolveItemWarehouse(item)}) — ${item.qty} шт × ${item.price} грн`).join('\n');
         const msg = `🛍 НОВЕ ЗАМОВЛЕННЯ (DomoComfort)\n\n👤 Клієнт: ${name}\n📞 Телефон: ${phone}\n🚚 Доставка: ${delivery}\n🏙 Місто / відділення: ${city}\n💳 Оплата: ${payment}\n\n📦 Товари:\n${itemsText}\n\n💰 Разом до сплати: ${totalSum} грн`;
 
         const tgBase = 'https://api.telegram' + '.org/bot' + TG_TOKEN;
@@ -710,7 +723,7 @@
                         body: JSON.stringify({
                             chat_id: TG_CHAT_ID,
                             photo: item.image,
-                            caption: `📦 Код: ${item.code || item.id}\n${item.name}\n${item.warehouse} • ${item.qty} шт × ${item.price} грн`
+                            caption: `📦 Код: ${item.code || item.id}\n${item.name}\n${resolveItemWarehouse(item)} • ${item.qty} шт × ${item.price} грн`
                         })
                     }).catch(() => {});
                 }
@@ -766,27 +779,67 @@
 
         if (s === 'winter') {
             if (bg) {
-                bg.innerHTML = `<svg viewBox="0 0 100 100" width="74" height="74" style="filter:drop-shadow(0 4px 12px rgba(2,132,199,0.55));">
-                    <defs><radialGradient id="snowGrad" cx="35%" cy="35%"><stop offset="0%" stop-color="#38bdf8"/><stop offset="65%" stop-color="#0284c7"/><stop offset="100%" stop-color="#1e3a8a"/></radialGradient></defs>
-                    <path d="M50 3 L57 18 L73 10 L69 27 L87 27 L76 41 L93 50 L76 59 L87 73 L69 73 L73 90 L57 82 L50 97 L43 82 L27 90 L31 73 L13 73 L24 59 L7 50 L24 41 L13 27 L31 27 L27 10 L43 18 Z" fill="url(#snowGrad)" stroke="#e0f2fe" stroke-width="2.5" stroke-linejoin="round"/>
+                bg.innerHTML = `<svg viewBox="0 0 120 120" width="84" height="84" style="filter:drop-shadow(0 8px 14px rgba(14,116,144,0.65)) drop-shadow(0 2px 4px rgba(15,23,42,0.45));">
+                    <defs>
+                        <radialGradient id="iceCore" cx="35%" cy="30%" r="70%">
+                            <stop offset="0%" stop-color="#ffffff"/>
+                            <stop offset="30%" stop-color="#7dd3fc"/>
+                            <stop offset="70%" stop-color="#0284c7"/>
+                            <stop offset="100%" stop-color="#1e3a8a"/>
+                        </radialGradient>
+                        <linearGradient id="iceBevel" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#e0f2fe"/>
+                            <stop offset="50%" stop-color="#38bdf8"/>
+                            <stop offset="100%" stop-color="#0369a1"/>
+                        </linearGradient>
+                    </defs>
+                    <g stroke="url(#iceBevel)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+                        <line x1="60" y1="8" x2="60" y2="112"/>
+                        <line x1="15" y1="34" x2="105" y2="86"/>
+                        <line x1="105" y1="34" x2="15" y2="86"/>
+                        <polyline points="48,20 60,31 72,20"/>
+                        <polyline points="48,100 60,89 72,100"/>
+                        <polyline points="20,48 35,45 31,30"/>
+                        <polyline points="100,72 85,75 89,90"/>
+                        <polyline points="89,30 85,45 100,48"/>
+                        <polyline points="31,90 35,75 20,72"/>
+                    </g>
+                    <g stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.85" fill="none">
+                        <line x1="59" y1="10" x2="59" y2="110"/>
+                        <line x1="17" y1="33" x2="103" y2="85"/>
+                        <line x1="103" y1="33" x2="17" y2="85"/>
+                    </g>
+                    <polygon points="60,32 84,46 84,74 60,88 36,74 36,46" fill="url(#iceCore)" stroke="#e0f2fe" stroke-width="2.5"/>
+                    <ellipse cx="52" cy="46" rx="12" ry="6" transform="rotate(-25 52 46)" fill="#ffffff" opacity="0.55"/>
                 </svg>`;
             }
             if (hat) {
-                hat.innerHTML = `<svg viewBox="0 0 64 52" width="34" height="28"><path d="M12 38 C16 14, 38 6, 54 18 C46 24, 44 32, 46 38 Z" fill="#dc2626"/><circle cx="55" cy="19" r="5.5" fill="#ffffff"/><rect x="8" y="35" width="42" height="9" rx="4.5" fill="#ffffff"/></svg>`;
+                hat.innerHTML = `<svg viewBox="0 0 64 52" width="36" height="30" style="filter:drop-shadow(0 3px 4px rgba(0,0,0,0.4));">
+                    <defs>
+                        <linearGradient id="hatRed" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#f87171"/>
+                            <stop offset="55%" stop-color="#dc2626"/>
+                            <stop offset="100%" stop-color="#7f1d1d"/>
+                        </linearGradient>
+                    </defs>
+                    <path d="M12 38 C16 14, 38 6, 54 18 C46 24, 44 32, 46 38 Z" fill="url(#hatRed)"/>
+                    <circle cx="55" cy="19" r="6" fill="#ffffff"/>
+                    <rect x="8" y="34" width="42" height="10" rx="5" fill="#ffffff"/>
+                </svg>`;
             }
         } else if (s === 'spring') {
             if (hat) hat.innerHTML = '';
             if (bg) {
-                bg.innerHTML = `<svg viewBox="0 0 100 100" width="72" height="72" style="filter:drop-shadow(0 4px 10px rgba(236,72,153,0.45));">
+                bg.innerHTML = `<svg viewBox="0 0 100 100" width="76" height="76" style="filter:drop-shadow(0 6px 12px rgba(236,72,153,0.5));">
                     <circle cx="50" cy="22" r="20" fill="#f472b6"/><circle cx="77" cy="40" r="20" fill="#ec4899"/>
                     <circle cx="67" cy="72" r="20" fill="#f472b6"/><circle cx="33" cy="72" r="20" fill="#ec4899"/>
-                    <circle cx="23" cy="40" r="20" fill="#f472b6"/><circle cx="50" cy="50" r="24" fill="#db2777"/>
+                    <circle cx="23" cy="40" r="20" fill="#f472b6"/><circle cx="50" cy="50" r="25" fill="#db2777"/>
                 </svg>`;
             }
         } else if (s === 'summer') {
             if (hat) hat.innerHTML = '';
             if (bg) {
-                bg.innerHTML = `<svg viewBox="0 0 100 100" width="74" height="74" style="filter:drop-shadow(0 4px 12px rgba(245,158,11,0.55));">
+                bg.innerHTML = `<svg viewBox="0 0 100 100" width="78" height="78" style="filter:drop-shadow(0 6px 12px rgba(245,158,11,0.55));">
                     <path d="M50 4 L58 20 L75 12 L72 29 L90 32 L78 46 L92 60 L74 65 L78 83 L60 78 L50 94 L40 78 L22 83 L26 65 L8 60 L22 46 L10 32 L28 29 L25 12 L42 20 Z" fill="#f59e0b"/>
                     <circle cx="50" cy="50" r="26" fill="#ea580c"/>
                 </svg>`;
@@ -794,7 +847,7 @@
         } else {
             if (hat) hat.innerHTML = '';
             if (bg) {
-                bg.innerHTML = `<svg viewBox="0 0 100 100" width="72" height="72" style="filter:drop-shadow(0 4px 10px rgba(217,119,6,0.5));">
+                bg.innerHTML = `<svg viewBox="0 0 100 100" width="76" height="76" style="filter:drop-shadow(0 6px 12px rgba(217,119,6,0.5));">
                     <path d="M50 6 L62 28 L86 22 L72 45 L92 62 L66 68 L68 90 L50 78 L32 90 L34 68 L8 62 L28 45 L14 22 L38 28 Z" fill="#d97706" stroke="#fef3c7" stroke-width="2"/>
                 </svg>`;
             }
@@ -839,6 +892,21 @@
         window.addEventListener('touchend', () => { dragging = false; });
         fc.onclick = () => { if (!moved) openCart(); moved = false; };
     })();
+
+    fetch('promo.txt?v=' + Date.now())
+        .then(r => r.ok ? r.text() : '')
+        .then(txt => {
+            const codes = new Set(txt.split(/[\s,;]+/).map(s => s.trim().toLowerCase()).filter(Boolean));
+            if (codes.size > 0) {
+                validProducts.forEach(p => {
+                    if (codes.has(String(p.code || '').toLowerCase()) || codes.has(String(p.id || '').toLowerCase())) {
+                        p.status = 'promo';
+                    }
+                });
+                applyFilters();
+            }
+        })
+        .catch(() => {});
 
     initFilters();
     renderProducts();
