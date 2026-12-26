@@ -392,15 +392,115 @@
     let deferredPrompt = null;
 
     if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister()));
+        navigator.serviceWorker.register('sw.js').catch(() => {});
     }
 
     (function setupAppIcon() {
-        const iconSvg = `<svg xmlns='http://w3.org' viewBox='0 0 512 512'><defs><linearGradient id='bg' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='%230f2942'/><stop offset='50%' stop-color='%231a5276'/><stop offset='100%' stop-color='%23117864'/></linearGradient><linearGradient id='gold' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='%23f5b041'/><stop offset='100%' stop-color='%23e67e22'/></linearGradient></defs><rect width='512' height='512' rx='112' fill='url(%23bg)'/><path d='M256 96L104 224h44v168c0 18 14 32 32 32h152c18 0 32-14 32-32V224h44L256 96z' fill='%23ffffff' opacity='0.95'/><path d='M256 76L84 220l26 30 146-123 146 123 26-30L256 76z' fill='url(%23gold)'/><path d='M196 268h120l-14 84H210l-14-84z' fill='%231a5276'/><circle cx='222' cy='376' r='14' fill='%23e67e22'/><circle cx='290' cy='376' r='14' fill='%23e67e22'/><path d='M234 268v-16c0-12 10-22 22-22s22 10 22 22v16' fill='none' stroke='%23117864' stroke-width='12' stroke-linecap='round'/></svg>`;
-        const iconUrl = "data:image/svg+xml," + iconSvg;
-        document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(el => el.remove());
-        const l1 = document.createElement('link'); l1.rel = 'icon'; l1.href = iconUrl; document.head.appendChild(l1);
-        const l2 = document.createElement('link'); l2.rel = 'apple-touch-icon'; l2.href = iconUrl; document.head.appendChild(l2);
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 512;
+        const ctx = c.getContext('2d');
+
+        const bg = ctx.createLinearGradient(0, 0, 512, 512);
+        bg.addColorStop(0, '#0b192c');
+        bg.addColorStop(0.55, '#133e63');
+        bg.addColorStop(1, '#0d6e5b');
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.roundRect(0, 0, 512, 512, 112);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.roundRect(18, 18, 476, 476, 96);
+        ctx.stroke();
+
+        const glow = ctx.createRadialGradient(256, 235, 20, 256, 235, 190);
+        glow.addColorStop(0, 'rgba(56, 189, 248, 0.35)');
+        glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, 512, 512);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(256, 108);
+        ctx.lineTo(396, 224);
+        ctx.lineTo(364, 224);
+        ctx.lineTo(364, 366);
+        ctx.quadraticCurveTo(364, 388, 342, 388);
+        ctx.lineTo(170, 388);
+        ctx.quadraticCurveTo(148, 388, 148, 366);
+        ctx.lineTo(148, 224);
+        ctx.lineTo(116, 224);
+        ctx.closePath();
+        ctx.fill();
+
+        const roof = ctx.createLinearGradient(96, 86, 416, 230);
+        roof.addColorStop(0, '#fde047');
+        roof.addColorStop(0.5, '#f59e0b');
+        roof.addColorStop(1, '#d97706');
+        ctx.strokeStyle = roof;
+        ctx.lineWidth = 26;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(96, 226);
+        ctx.lineTo(256, 94);
+        ctx.lineTo(416, 226);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#0f2942';
+        ctx.lineWidth = 16;
+        ctx.beginPath();
+        ctx.moveTo(188, 252);
+        ctx.lineTo(212, 252);
+        ctx.lineTo(232, 326);
+        ctx.lineTo(306, 326);
+        ctx.lineTo(324, 274);
+        ctx.lineTo(220, 274);
+        ctx.stroke();
+
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath(); ctx.arc(240, 354, 14, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(298, 354, 14, 0, Math.PI * 2); ctx.fill();
+
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.9)';
+        ctx.lineWidth = 5;
+        for (let a = 0; a < 3; a++) {
+            const rad = (a * 60) * Math.PI / 180;
+            ctx.beginPath();
+            ctx.moveTo(414 - Math.cos(rad) * 22, 104 - Math.sin(rad) * 22);
+            ctx.lineTo(414 + Math.cos(rad) * 22, 104 + Math.sin(rad) * 22);
+            ctx.stroke();
+        }
+
+        ctx.fillStyle = '#fde68a';
+        ctx.font = 'bold 34px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('DOMOCOMFORT', 256, 446);
+
+        const pngUrl = c.toDataURL('image/png');
+        document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"], link[rel="manifest"]').forEach(el => el.remove());
+
+        const l1 = document.createElement('link'); l1.rel = 'icon'; l1.type = 'image/png'; l1.href = pngUrl; document.head.appendChild(l1);
+        const l2 = document.createElement('link'); l2.rel = 'apple-touch-icon'; l2.href = pngUrl; document.head.appendChild(l2);
+
+        const manifestObj = {
+            name: 'DomoComfort — Маркетплейс товарів для дому та авто',
+            short_name: 'DomoComfort',
+            start_url: location.href,
+            display: 'standalone',
+            background_color: '#0b192c',
+            theme_color: '#133e63',
+            icons: [
+                { src: pngUrl, sizes: '192x192', type: 'image/png', purpose: 'any' },
+                { src: pngUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+            ]
+        };
+        const mLink = document.createElement('link');
+        mLink.rel = 'manifest';
+        mLink.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifestObj));
+        document.head.appendChild(mLink);
     })();
 
     window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; });
