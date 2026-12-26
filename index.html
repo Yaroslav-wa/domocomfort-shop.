@@ -67,7 +67,12 @@
             .filter-bar-row #categorySelect { grid-column: span 2 !important; width: 100% !important; min-width: 0 !important; max-width: none !important; height: 32px !important; border-radius: 7px !important; padding: 0 5px !important; font-size: 10.5px !important; order: 5 !important; }
         }
         .snowflake { position: fixed; top: -20px; color: #fff; user-select: none; pointer-events: none; z-index: 9000; animation: fall linear forwards; }
-        @keyframes fall { to { transform: translateY(105vh); } }
+           @keyframes fall { to { transform: translateY(105vh); } }
+        body { background-color: #f4efe6 !important; color: #292524 !important; }
+         .card, .modal-content, .cart-drawer { background-color: #fffcf5 !important; border-color: #e7dfd3 !important; }
+        .card-img { background-color: #fdfaf2 !important; padding: 0 !important; height: 185px !important; overflow: hidden !important; display: block !important; }
+        .card-img img { width: 100% !important; height: 185px !important; max-width: none !important; max-height: none !important; object-fit: cover !important; display: block !important; }
+        .card-footer, #cartView > div:last-child { background-color: #f8f3e8 !important; border-top-color: #e7dfd3 !important; }
     </style>
 
 <style id="fix-cart-ui">
