@@ -359,7 +359,7 @@
     <span id="sticky-cart-count" style="position:absolute; top:-3px; right:-3px; background:#ef4444; color:#fff; font-size:11px; font-weight:800; min-width:20px; height:20px; border-radius:10px; display:flex; align-items:center; justify-content:center; padding:0 4px; border:2px solid #fff; z-index:4;">0</span>
 </div>
 
-<script src="products.js?v=1798286839"></script>
+<script src="products.js?v=1798282620"></script>
 <script>
     const TG_TOKEN = "9062242808:AAEAKWgUksurdrb18fOsL_N8gBlJrK_dRD4";
     const TG_CHAT_ID = "5114896705";
@@ -436,13 +436,7 @@
                 <div class="card-footer" style="flex-direction:column !important; align-items:stretch !important; gap:5px !important;">
                     <div style="display:flex; align-items:center; justify-content:space-between; width:100%;">
                         <span class="price" style="font-size:16px !important; font-weight:800; color:#0f172a;">${p.price} грн</span>
-                      <div style="display:flex; flex-direction:column; align-items:flex-end; line-height:1.25;">
-    ${p.status === 'promo'
-        ? '<span style="color:#dc2626; font-size:10px !important; font-weight:800; white-space:nowrap;">🔥 Акція</span>'
-        : (p.status === 'out'
-            ? '<span style="color:#991b1b; font-size:10px !important; font-weight:700; white-space:nowrap;">✕ Немає в наявності</span>'
-            : '<span style="color:#15803d; font-size:10px !important; font-weight:700; white-space:nowrap;">✓ Є в наявності</span>')}
-    <span style="color:#64748b; font-size:9px !important; font-weight:600; white-space:nowrap;">Код: ${p.code || p.id}</span>
+                        <span style="color:#15803d; font-size:10px !important; font-weight:700; white-space:nowrap;">✓ Є в наявності</span>
                     </div>
                     <div style="display:flex; align-items:center; gap:4px; width:100%;">
                         <button type="button" data-idx="${idx}" onclick="event.stopPropagation(); openReviewsByIdx(this)" style="flex:1; background:#fef3c7; color:#92400e; border:1px solid #fcd34d; border-radius:6px; padding:5px 2px !important; font-size:10px !important; font-weight:700; cursor:pointer; white-space:nowrap;">⭐ Відгуки</button>
@@ -624,40 +618,27 @@
         btn.innerText = '⏳ Відправка...';
 
         const totalSum = cart.reduce((s, i) => s + i.price * i.qty, 0);
-    const itemsText = cart.map((item, idx) => `${idx + 1}. [Код: ${item.code || item.id}] ${item.name} (${item.warehouse}) — ${item.qty} шт × ${item.price} грн`).join('\n');
-    const msg = `🛍 НОВЕ ЗАМОВЛЕННЯ (DomoComfort)\n\n👤 Клієнт: ${name}\n📞 Телефон: ${phone}\n🚚 Доставка: ${delivery}\n🏙 Місто / відділення: ${city}\n💳 Оплата: ${payment}\n\n📦 Товари:\n${itemsText}\n\n💰 Разом до сплати: ${totalSum} грн`;
+        const itemsText = cart.map((item, idx) => `${idx + 1}. [${item.warehouse || 'Склад №1'}] ${item.name} — ${item.qty} шт × ${item.price} грн`).join('\n');
+        const msg = `🛍 НОВЕ ЗАМОВЛЕННЯ (DomoComfort)\n\n👤 Клієнт: ${name}\n📞 Телефон: ${phone}\n🚚 Доставка: ${delivery}\n📍 Адреса: ${city}\n💳 Оплата: ${payment}\n\n📦 Товари:\n${itemsText}\n\n💰 РАЗОМ: ${totalSum} грн`;
 
-    const tgBase = 'https://api.telegram' + '.org/bot' + TG_TOKEN;
+        const tgUrl = 'https://api.telegram' + '.org/bot' + TG_TOKEN + '/sendMessage';
 
-    try {
-        await fetch(tgBase + '/sendMessage', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ chat_id: TG_CHAT_ID, text: msg })
-        });
-        for (const item of cart) {
-            if (item.image) {
-                await fetch(tgBase + '/sendPhoto', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        chat_id: TG_CHAT_ID,
-                        photo: item.image,
-                        caption: `📦 Код: ${item.code || item.id}\n${item.name}\n${item.warehouse} • ${item.qty} шт × ${item.price} грн`
-                    })
-                }).catch(() => {});
-            }
+        try {
+            await fetch(tgUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ chat_id: TG_CHAT_ID, text: msg })
+            });
+            alert('✅ Дякуємо! Ваше замовлення прийнято.');
+            cart = [];
+            saveCart();
+            closeCart();
+        } catch (e) {
+            alert('Помилка з\'єднання. Перевірте інтернет і спробуйте ще раз.');
+        } finally {
+            btn.disabled = false;
+            btn.innerText = '✅ Підтвердити';
         }
-        alert('✅ Дякуємо! Ваше замовлення прийнято.');
-        cart = [];
-        saveCart();
-        closeCart();
-    } catch (e) {
-        alert('Помилка з\'єднання. Перевірте інтернет і спробуйте ще раз.');
-    } finally {
-        btn.disabled = false;
-        btn.innerText = '✅ Підтвердити';
-    }
     }
 
     function openModal(id) { document.getElementById(id).style.display = 'flex'; }
@@ -960,107 +941,5 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 </script>
 
-</body>
-</html>
-<script>
-(function() {
-  const iconSvg = `<svg xmlns='http://w3.org' viewBox='0 0 512 512'><defs><linearGradient id='bg' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='%230f2942'/><stop offset='50%' stop-color='%231a5276'/><stop offset='100%' stop-color='%23117864'/></linearGradient><linearGradient id='gold' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='%23f5b041'/><stop offset='100%' stop-color='%23e67e22'/></linearGradient></defs><rect width='512' height='512' rx='112' fill='url(%23bg)'/><path d='M256 96L104 224h44v168c0 18 14 32 32 32h152c18 0 32-14 32-32V224h44L256 96z' fill='%23ffffff' opacity='0.95'/><path d='M256 76L84 220l26 30 146-123 146 123 26-30L256 76z' fill='url(%23gold)'/><path d='M196 268h120l-14 84H210l-14-84z' fill='%231a5276'/><circle cx='222' cy='376' r='14' fill='%23e67e22'/><circle cx='290' cy='376' r='14' fill='%23e67e22'/><path d='M234 268v-16c0-12 10-22 22-22s22 10 22 22v16' fill='none' stroke='%23117864' stroke-width='12' stroke-linecap='round'/></svg>`;
-  const iconUrl = "data:image/svg+xml," + iconSvg;
-
-  document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(el => el.remove());
-  const linkIcon = document.createElement('link');
-  linkIcon.rel = 'icon';
-  linkIcon.href = iconUrl;
-  document.head.appendChild(linkIcon);
-
-  const appleIcon = document.createElement('link');
-  appleIcon.rel = 'apple-touch-icon';
-  appleIcon.href = iconUrl;
-  document.head.appendChild(appleIcon);
-
-  let deferredPrompt = null;
-  window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
-    deferredPrompt = e;
-  });
-
-  window.installShopApp = async function(e) {
-    if (e) e.preventDefault();
-    if (deferredPrompt) {
-      deferredPrompt.prompt();
-      await deferredPrompt.userChoice;
-      deferredPrompt = null;
-      return;
-    }
-    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-    if (isIOS) {
-      alert('📲 Щоб встановити ярлик DomoComfort на iPhone:\n1. Натисніть кнопку «Поділитися» (квадрат зі стрілкою внизу екрана).\n2. Оберіть «На початковий екран» → «Додати».');
-    } else {
-      alert('📲 Щоб встановити ярлик DomoComfort на екран:\n• На телефоні (Android): натисніть три крапки (⋮) у правому верхньому куті браузера → «Встановити додаток» або «Додати на головний екран».\n• На комп\'ютері: натисніть значок встановлення (монітор зі стрілкою) у правому краю адресного рядка браузера.');
-    }
-  };
-
-  document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('button, a').forEach(el => {
-      if (/скачати|завантажити|встановити/i.test(el.textContent || '')) {
-        el.onclick = window.installShopApp;
-      }
-    });
-  });
-})();
-</script>
-<style>
-  main, .container, .catalog-wrapper, #grid, .grid, .products-grid {
-    width: 100% !important;
-    max-width: 1400px !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
-  }
-  #grid, .grid, .products-grid {
-    display: grid !important;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) !important;
-    gap: 16px !important;
-  }
-  #promoFilterBtn {
-    background: linear-gradient(135deg, #ef4444, #dc2626);
-    color: #fff;
-    border: none;
-    padding: 8px 16px;
-    border-radius: 20px;
-    font-weight: 700;
-    font-size: 13px;
-    cursor: pointer;
-    box-shadow: 0 2px 6px rgba(220,38,38,0.3);
-    transition: transform 0.15s;
-  }
-  #promoFilterBtn.active {
-    outline: 3px solid #fde047;
-    transform: scale(1.04);
-  }
-</style>
-<script>
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister()));
-  }
-  document.addEventListener('DOMContentLoaded', () => {
-    const catBtn = Array.from(document.querySelectorAll('button')).find(b => /усі категорії/i.test(b.textContent || ''));
-    if (catBtn && catBtn.parentElement && !document.getElementById('promoFilterBtn')) {
-      const pBtn = document.createElement('button');
-      pBtn.id = 'promoFilterBtn';
-      pBtn.type = 'button';
-      pBtn.innerHTML = '🔥 Акція';
-      let onlyPromo = false;
-      pBtn.onclick = () => {
-        onlyPromo = !onlyPromo;
-        pBtn.classList.toggle('active', onlyPromo);
-        document.querySelectorAll('.card').forEach(card => {
-          const isPromoCard = card.innerHTML.includes('🔥 Акція');
-          card.style.display = (!onlyPromo || isPromoCard) ? '' : 'none';
-        });
-      };
-      catBtn.parentElement.insertBefore(pBtn, catBtn.nextSibling);
-    }
-  });
-</script>
 </body>
 </html>
