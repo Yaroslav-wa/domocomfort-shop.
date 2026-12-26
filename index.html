@@ -1009,3 +1009,19 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 })();
 </script>
+<style>
+  #grid, .grid, .products-grid {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)) !important;
+    gap: 16px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+</style>
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister()));
+  }
+</script>
+</body>
+</html>
