@@ -1,4 +1,4 @@
-const CACHE_NAME = 'domocomfort-1798286401';
+const CACHE_NAME = 'domocomfort-1798286839';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k)))).then(() => self.clients.claim()));
