@@ -337,3 +337,368 @@
     </svg>
     <span id="sticky-cart-count" style="position:absolute; top:-3px; right:-3px; background:#ef4444; color:#fff; font-size:11px; font-weight:800; min-width:20px; height:20px; border-radius:10px; display:flex; align-items:center; justify-content:center; padding:0 4px; border:2px solid #fff; z-index:4;">0</span>
 </div>
+<script src="products.js?v=1798286839"></script>
+<script>
+    const TG_TOKEN = "9062242808:AAEAKWgUksurdrb18fOsL_N8gBlJrK_dRD4";
+    const TG_CHAT_ID = "5114896705";
+
+    let validProducts = (typeof ALL_PRODUCTS !== 'undefined' && Array.isArray(ALL_PRODUCTS)) ? ALL_PRODUCTS : [];
+    let filteredProducts = [...validProducts];
+    let visibleCount = 100;
+    let cart = JSON.parse(localStorage.getItem('dc_cart') || '[]');
+    let currentReviewProd = '';
+    let onlyPromo = false;
+    let deferredPrompt = null;
+
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister()));
+    }
+
+    (function setupAppIcon() {
+        const iconSvg = `<svg xmlns='http://w3.org' viewBox='0 0 512 512'><defs><linearGradient id='bg' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='%230f2942'/><stop offset='50%' stop-color='%231a5276'/><stop offset='100%' stop-color='%23117864'/></linearGradient><linearGradient id='gold' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='%23f5b041'/><stop offset='100%' stop-color='%23e67e22'/></linearGradient></defs><rect width='512' height='512' rx='112' fill='url(%23bg)'/><path d='M256 96L104 224h44v168c0 18 14 32 32 32h152c18 0 32-14 32-32V224h44L256 96z' fill='%23ffffff' opacity='0.95'/><path d='M256 76L84 220l26 30 146-123 146 123 26-30L256 76z' fill='url(%23gold)'/><path d='M196 268h120l-14 84H210l-14-84z' fill='%231a5276'/><circle cx='222' cy='376' r='14' fill='%23e67e22'/><circle cx='290' cy='376' r='14' fill='%23e67e22'/><path d='M234 268v-16c0-12 10-22 22-22s22 10 22 22v16' fill='none' stroke='%23117864' stroke-width='12' stroke-linecap='round'/></svg>`;
+        const iconUrl = "data:image/svg+xml," + iconSvg;
+        document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(el => el.remove());
+        const l1 = document.createElement('link'); l1.rel = 'icon'; l1.href = iconUrl; document.head.appendChild(l1);
+        const l2 = document.createElement('link'); l2.rel = 'apple-touch-icon'; l2.href = iconUrl; document.head.appendChild(l2);
+    })();
+
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; });
+    async function installApp() {
+        if (deferredPrompt) {
+            deferredPrompt.prompt();
+            await deferredPrompt.userChoice;
+            deferredPrompt = null;
+            return;
+        }
+        const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+        if (isIOS) {
+            alert('📲 Щоб встановити ярлик DomoComfort на iPhone:\n1. Натисніть кнопку «Поділитися» (квадрат зі стрілкою внизу екрана).\n2. Оберіть «На початковий екран» → «Додати».');
+        } else {
+            alert('📲 Щоб встановити ярлик DomoComfort на екран:\n• На телефоні (Android): натисніть три крапки (⋮) у правому верхньому куті браузера → «Встановити додаток» або «Додати на головний екран».\n• На комп\'ютері: натисніть значок встановлення (монітор зі стрілкою) у правому краю адресного рядка браузера.');
+        }
+    }
+
+    function initFilters() {
+        const whList = [...new Set(validProducts.map(p => p.warehouse || 'Склад №1'))].sort();
+        const whSel = document.getElementById('warehouseSelect');
+        whList.forEach(w => { const o = document.createElement('option'); o.value = w; o.innerText = '🏭 ' + w; whSel.appendChild(o); });
+
+        const cats = [...new Set(validProducts.map(p => p.category))].sort();
+        const catSel = document.getElementById('categorySelect');
+        cats.forEach(c => { const o = document.createElement('option'); o.value = c; o.innerText = c; catSel.appendChild(o); });
+    }
+
+    function togglePromoFilter() {
+        onlyPromo = !onlyPromo;
+        const btn = document.getElementById('promoFilterBtn');
+        if (btn) btn.classList.toggle('active', onlyPromo);
+        applyFilters();
+    }
+
+    function applyFilters() {
+        const wh = document.getElementById('warehouseSelect').value;
+        const cat = document.getElementById('categorySelect').value;
+        const q = document.getElementById('searchInput').value.toLowerCase().trim();
+        filteredProducts = validProducts.filter(p =>
+            (wh === 'ALL' || (p.warehouse || 'Склад №1') === wh) &&
+            (cat === 'ALL' || p.category === cat) &&
+            (!onlyPromo || p.status === 'promo') &&
+            (!q || p.name.toLowerCase().includes(q) || String(p.code || p.id).toLowerCase().includes(q))
+        );
+        visibleCount = 100;
+        renderProducts();
+    }
+
+    function resetFilters() {
+        document.getElementById('warehouseSelect').value = 'ALL';
+        document.getElementById('categorySelect').value = 'ALL';
+        document.getElementById('searchInput').value = '';
+        onlyPromo = false;
+        const btn = document.getElementById('promoFilterBtn');
+        if (btn) btn.classList.remove('active');
+        applyFilters();
+    }
+
+    function loadMore() {
+        visibleCount += 100;
+        renderProducts();
+    }
+
+    function renderProducts() {
+        const grid = document.getElementById('productsGrid');
+        const slice = filteredProducts.slice(0, visibleCount);
+        document.getElementById('statsText').innerText = `Показано ${slice.length} із ${filteredProducts.length} товарів`;
+
+        grid.innerHTML = slice.map((p, idx) => `
+            <div class="card">
+                <div class="card-img" onclick="openDetail(${idx})">
+                    <img src="${p.image}" loading="lazy" alt="">
+                </div>
+                <div class="card-body" onclick="openDetail(${idx})">
+                    <div class="cat-tag">${p.category}</div>
+                    <div class="card-title">${p.name}</div>
+                </div>
+                <div class="card-footer" style="flex-direction:column !important; align-items:stretch !important; gap:5px !important;">
+                    <div style="display:flex; align-items:center; justify-content:space-between; width:100%;">
+                        <span class="price" style="font-size:16px !important; font-weight:800; color:#0f172a;">${p.price} грн</span>
+                        <div style="display:flex; flex-direction:column; align-items:flex-end; line-height:1.25;">
+                            ${p.status === 'promo'
+                                ? '<span style="color:#dc2626; font-size:10px !important; font-weight:800; white-space:nowrap;">🔥 Акція</span>'
+                                : (p.status === 'out'
+                                    ? '<span style="color:#991b1b; font-size:10px !important; font-weight:700; white-space:nowrap;">✕ Немає в наявності</span>'
+                                    : '<span style="color:#15803d; font-size:10px !important; font-weight:700; white-space:nowrap;">✓ Є в наявності</span>')}
+                            <span style="color:#64748b; font-size:9px !important; font-weight:600; white-space:nowrap;">Код: ${p.code || p.id}</span>
+                        </div>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:4px; width:100%;">
+                        <button type="button" data-idx="${idx}" onclick="event.stopPropagation(); openReviewsByIdx(this)" style="flex:1; background:#fef3c7; color:#92400e; border:1px solid #fcd34d; border-radius:6px; padding:5px 2px !important; font-size:10px !important; font-weight:700; cursor:pointer; white-space:nowrap;">⭐ Відгуки</button>
+                        <button type="button" onclick="addToCart(${idx}, false)" title="Додати в кошик" style="flex:1; background:linear-gradient(135deg, #0284c7 0%, #0369a1 100%); color:#fff; border:none; border-radius:6px; padding:4px 2px !important; display:flex; align-items:center; justify-content:center; gap:3px; cursor:pointer; white-space:nowrap;">
+                            <span class="card-season-ico" style="font-size:10px; opacity:0.95;">${seasonOff ? "" : (getSeasonKey()==="winter"?"❄️":getSeasonKey()==="spring"?"🌸":getSeasonKey()==="summer"?"☀️":"🍂")}</span>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1.5" fill="#ffffff"></circle><circle cx="19" cy="21" r="1.5" fill="#ffffff"></circle><path d="M2.5 3h3l2.4 11.2a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 1.9-1.4L22 7H6.2"></path></svg>
+                        </button>
+                        <button type="button" onclick="addToCart(${idx}, true)" style="flex:1; background:#16a34a; color:#fff; border:none; border-radius:6px; padding:5px 2px !important; font-size:10px !important; font-weight:700; cursor:pointer; white-space:nowrap;">⚡ Купити</button>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+
+        document.getElementById('loadMoreWrap').style.display = visibleCount < filteredProducts.length ? 'block' : 'none';
+    }
+
+    function openDetail(idx) {
+        const p = filteredProducts[idx];
+        if (!p) return;
+        document.getElementById('detailTitle').innerText = p.name;
+        document.getElementById('detailImg').src = p.image;
+        document.getElementById('detailPrice').innerText = p.price + ' грн';
+
+        const thumbs = document.getElementById('detailThumbs');
+        const imgs = (p.images && p.images.length > 1) ? p.images : [];
+        thumbs.innerHTML = imgs.map(src => `<img src="${src}" onclick="document.getElementById('detailImg').src='${src}'" style="width:48px; height:48px; object-fit:contain; border:1px solid #cbd5e1; border-radius:6px; cursor:pointer; padding:2px;">`).join('');
+
+        const vWrap = document.getElementById('detailVideoWrap');
+        const vFrame = document.getElementById('detailVideo');
+        if (p.video) { vFrame.src = 'https://www.youtube' + '.com/embed/' + p.video; vWrap.style.display = 'block'; }
+        else { vFrame.src = ''; vWrap.style.display = 'none'; }
+
+        const descEl = document.getElementById('detailDesc');
+        descEl.style.display = 'none';
+        descEl.innerText = p.description || 'Опис та характеристики уточнюються.';
+
+        document.getElementById('detailRevBtn').onclick = () => openReviews(p.name);
+        document.getElementById('detailCartBtn').onclick = () => { addToCart(idx, false); closeModal('detailModal'); };
+        document.getElementById('detailBuyBtn').onclick = () => { closeModal('detailModal'); addToCart(idx, true); };
+        openModal('detailModal');
+    }
+
+    function toggleDesc() {
+        const d = document.getElementById('detailDesc');
+        d.style.display = d.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function openReviewsByIdx(btn) {
+        const idx = parseInt(btn.getAttribute('data-idx'));
+        if (filteredProducts[idx]) openReviews(filteredProducts[idx].name);
+    }
+
+    function openReviews(name) {
+        currentReviewProd = name;
+        document.getElementById('revProdTitle').innerText = '⭐ Відгуки: ' + name.slice(0, 45);
+        const defaults = [
+            { author: 'Олександр К.', stars: 5, text: 'Якість чудова, прийшло швидко Новою Поштою. Рекомендую!' },
+            { author: 'Марина В.', stars: 5, text: 'Повністю відповідає опису і фото, дуже задоволена покупкою.' }
+        ];
+        const custom = JSON.parse(localStorage.getItem('dc_rev_' + name) || '[]');
+        const all = [...custom, ...defaults];
+        document.getElementById('reviewsList').innerHTML = all.map(r => `
+            <div style="background:#f8fafc; padding:9px; border-radius:8px; border:1px solid #e2e8f0; margin-bottom:6px;">
+                <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; margin-bottom:3px;">
+                    <span>${r.author}</span><span style="color:#d97706;">${'⭐'.repeat(r.stars)}</span>
+                </div>
+                <div style="font-size:12.5px; color:#334155;">${r.text}</div>
+            </div>
+        `).join('');
+        openModal('reviewsModal');
+    }
+
+    function saveReview() {
+        const author = document.getElementById('revAuthor').value.trim();
+        const stars = parseInt(document.getElementById('revStars').value) || 5;
+        const text = document.getElementById('revText').value.trim();
+        if (!author || !text) { alert('Введіть ваше ім\'я та текст відгуку.'); return; }
+        const key = 'dc_rev_' + currentReviewProd;
+        const arr = JSON.parse(localStorage.getItem(key) || '[]');
+        arr.unshift({ author, stars, text });
+        localStorage.setItem(key, JSON.stringify(arr));
+        document.getElementById('revAuthor').value = '';
+        document.getElementById('revText').value = '';
+        openReviews(currentReviewProd);
+    }
+
+    function saveCart() {
+        localStorage.setItem('dc_cart', JSON.stringify(cart));
+        updateCartBadge();
+        renderCartItems();
+    }
+
+    function updateCartBadge() {
+        const count = cart.reduce((s, i) => s + i.qty, 0);
+        const total = cart.reduce((s, i) => s + i.price * i.qty, 0);
+        const badge = document.getElementById('sticky-cart-count');
+        if (badge) badge.innerText = count;
+        if (document.getElementById('drawerCount')) document.getElementById('drawerCount').innerText = count;
+        if (document.getElementById('drawerTotal')) document.getElementById('drawerTotal').innerText = total + ' грн';
+        if (document.getElementById('checkoutCount')) document.getElementById('checkoutCount').innerText = count;
+        if (document.getElementById('checkoutTotal')) document.getElementById('checkoutTotal').innerText = total + ' грн';
+    }
+
+    function addToCart(idx, openNow) {
+        const p = filteredProducts[idx];
+        if (!p) return;
+        const found = cart.find(i => String(i.id) === String(p.id));
+        if (found) found.qty += 1;
+        else cart.push({ id: p.id, code: p.code || p.id, name: p.name, price: p.price, image: p.image, warehouse: p.warehouse || 'Склад №1', qty: 1 });
+        saveCart();
+        if (openNow) openCart();
+    }
+
+    function changeQty(i, delta) {
+        if (!cart[i]) return;
+        cart[i].qty += delta;
+        if (cart[i].qty <= 0) cart.splice(i, 1);
+        saveCart();
+    }
+
+    function renderCartItems() {
+        const box = document.getElementById('cartItemsList');
+        if (!box) return;
+        if (cart.length === 0) {
+            box.innerHTML = '<div style="text-align:center; color:#64748b; padding:30px 10px;">🛒 Ваш кошик порожній</div>';
+            return;
+        }
+        box.innerHTML = cart.map((item, i) => `
+            <div style="display:flex; gap:10px; align-items:center; background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:8px; margin-bottom:8px;">
+                <img src="${item.image}" style="width:48px; height:48px; object-fit:contain; border-radius:6px;">
+                <div style="flex:1; min-width:0;">
+                    <div style="font-size:12.5px; font-weight:700; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${item.name}</div>
+                    <div style="font-size:11px; color:#64748b;">Код: ${item.code || item.id} • ${item.warehouse}</div>
+                    <div style="font-size:13px; font-weight:800; color:#16a34a;">${item.price * item.qty} грн</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:5px;">
+                    <button onclick="changeQty(${i}, -1)" style="width:24px; height:24px; border-radius:6px; border:1px solid #cbd5e1; background:#f8fafc; font-weight:700;">-</button>
+                    <span style="font-size:13px; font-weight:700; min-width:16px; text-align:center;">${item.qty}</span>
+                    <button onclick="changeQty(${i}, 1)" style="width:24px; height:24px; border-radius:6px; border:1px solid #cbd5e1; background:#f8fafc; font-weight:700;">+</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function openCart() {
+        updateCartBadge();
+        renderCartItems();
+        backToCart();
+        document.getElementById('cartOverlay').style.display = 'flex';
+    }
+
+    function closeCart() {
+        document.getElementById('cartOverlay').style.display = 'none';
+    }
+
+    function goToCheckout() {
+        if (cart.length === 0) { alert('Додайте хоча б один товар у кошик.'); return; }
+        document.getElementById('cartView').style.display = 'none';
+        document.getElementById('checkoutView').style.display = 'block';
+        document.getElementById('drawerTitle').innerText = '📦 Оформлення замовлення';
+    }
+
+    function backToCart() {
+        document.getElementById('checkoutView').style.display = 'none';
+        document.getElementById('cartView').style.display = 'flex';
+        document.getElementById('drawerTitle').innerText = '🛒 Ваш кошик';
+    }
+
+    async function submitOrder() {
+        const name = document.getElementById('custName').value.trim();
+        const phone = document.getElementById('custPhone').value.trim();
+        const delivery = document.getElementById('custDelivery').value;
+        const city = document.getElementById('custCity').value.trim();
+        const payment = document.getElementById('custPayment').value;
+        if (!name || !phone || !city) { alert('Будь ласка, заповніть ім\'я, телефон та місто/відділення.'); return; }
+
+        const btn = document.getElementById('confirmOrderBtn');
+        btn.disabled = true;
+        btn.innerText = '⏳ Відправка...';
+
+        const totalSum = cart.reduce((s, i) => s + i.price * i.qty, 0);
+        const itemsText = cart.map((item, idx) => `${idx + 1}. [Код: ${item.code || item.id}] ${item.name} (${item.warehouse}) — ${item.qty} шт × ${item.price} грн`).join('\n');
+        const msg = `🛍 НОВЕ ЗАМОВЛЕННЯ (DomoComfort)\n\n👤 Клієнт: ${name}\n📞 Телефон: ${phone}\n🚚 Доставка: ${delivery}\n🏙 Місто / відділення: ${city}\n💳 Оплата: ${payment}\n\n📦 Товари:\n${itemsText}\n\n💰 Разом до сплати: ${totalSum} грн`;
+
+        const tgBase = 'https://api.telegram' + '.org/bot' + TG_TOKEN;
+        try {
+            await fetch(tgBase + '/sendMessage', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ chat_id: TG_CHAT_ID, text: msg })
+            });
+            for (const item of cart) {
+                if (item.image) {
+                    await fetch(tgBase + '/sendPhoto', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            chat_id: TG_CHAT_ID,
+                            photo: item.image,
+                            caption: `📦 Код: ${item.code || item.id}\n${item.name}\n${item.warehouse} • ${item.qty} шт × ${item.price} грн`
+                        })
+                    }).catch(() => {});
+                }
+            }
+            alert('✅ Дякуємо! Ваше замовлення прийнято.');
+            cart = [];
+            saveCart();
+            closeCart();
+        } catch (e) {
+            alert('Помилка з\'єднання. Перевірте інтернет і спробуйте ще раз.');
+        } finally {
+            btn.disabled = false;
+            btn.innerText = '✅ Підтвердити';
+        }
+    }
+
+    function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+    let seasonOff = false;
+    function getSeasonKey() {
+        const m = new Date().getMonth() + 1;
+        if (m === 12 || m <= 2) return 'winter';
+        if (m >= 3 && m <= 5) return 'spring';
+        if (m >= 6 && m <= 8) return 'summer';
+        return 'autumn';
+    }
+    function toggleSeason() {
+        seasonOff = !seasonOff;
+        document.getElementById('seasonToggleBtn').innerText = seasonOff ? '❄️ Тема: Вимк' : '❄️ Тема: Увімк';
+        applySeasonTheme();
+        renderProducts();
+    }
+    function applySeasonTheme() {
+        const bg = document.getElementById('cartSeasonBg');
+        if (!bg) return;
+        bg.innerHTML = `<div style="width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,#0284c7,#16a34a);box-shadow:0 6px 18px rgba(2,132,199,0.4);"></div>`;
+    }
+
+    (function initDraggableCart() {
+        const fc = document.getElementById('floatingCart');
+        if (!fc) return;
+        let moved = false;
+        fc.onclick = () => { if (!moved) openCart(); moved = false; };
+    })();
+
+    initFilters();
+    renderProducts();
+    updateCartBadge();
+    applySeasonTheme();
+</script>
+</body>
+</html>
