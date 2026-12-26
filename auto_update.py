@@ -22,13 +22,11 @@ if os.path.exists("products.js"):
         pass
 
 new_list = []
-wh_counts = {}
 for offer in root.findall(".//offer"):
-    if offer.get("available", "true") == "false":
-        continue
+    avail_attr = offer.get("available", "true")
     oid = str(offer.get("id") or "")
     vcode_el = offer.find("vendorCode")
-    vcode = (vcode_el.text or "").strip() if vcode_el is not None else ""
+    vcode = (vcode_el.text or "").strip() if vcode_el is not None else oid
     name_el = offer.find("name_ua") if offer.find("name_ua") is not None else offer.find("name")
     name = (name_el.text or "").strip() if name_el is not None else ""
     if not name:
@@ -40,6 +38,15 @@ for offer in root.findall(".//offer"):
         drop_price = 0
     if drop_price <= 0:
         continue
+
+    old_price_el = offer.find("oldprice")
+    is_promo = False
+    if old_price_el is not None and old_price_el.text:
+        try:
+            if float(old_price_el.text.strip()) > drop_price:
+                is_promo = True
+        except Exception:
+            pass
 
     sell_price = int(round(max(drop_price * 1.45, drop_price + 100)))
     cat_el = offer.find("categoryId")
@@ -57,20 +64,22 @@ for offer in root.findall(".//offer"):
     else:
         warehouse = "Склад: Основний склад"
 
-    wh_counts[warehouse] = wh_counts.get(warehouse, 0) + 1
-
     old = old_products.get(oid, {})
     final_name = old.get("name") if old.get("name") and re.search(r"[іїєґІЇЄҐ]", old.get("name", "")) else name
     final_desc = old.get("description") if old.get("description") and re.search(r"[іїєґІЇЄҐ]", old.get("description", "")) else desc
 
+    status = "out" if avail_attr == "false" else ("promo" if old.get("status") == "promo" or is_promo else "in")
+
     new_list.append({
         "id": oid,
+        "code": vcode,
         "name": final_name,
         "price": sell_price,
         "category": cat_name,
         "image": img,
         "description": final_desc,
-        "warehouse": warehouse
+        "warehouse": warehouse,
+        "status": status
     })
 
 if len(new_list) > 500:
@@ -95,4 +104,4 @@ if len(new_list) > 500:
     with open("sw.js", "w", encoding="utf-8") as f:
         f.write(sw_code)
 
-print("Товарів:", len(new_list), "| Складів:", len(wh_counts), "| Топ:", sorted(wh_counts.items(), key=lambda x: -x[1])[:15])
+print("Товарів оновлено:", len(new_list))
