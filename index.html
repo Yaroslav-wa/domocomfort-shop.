@@ -195,3 +195,145 @@
         <button class="load-more-btn" onclick="loadMore()">Показати ще 100 товарів</button>
     </div>
 </div>
+<div class="drawer-overlay" id="cartOverlay" onclick="if(event.target===this) closeCart()">
+    <div class="cart-drawer">
+        <div class="drawer-header">
+            <h3 id="drawerTitle" style="font-size:17px;">🛒 Ваш кошик</h3>
+            <span class="close" onclick="closeCart()">&times;</span>
+        </div>
+        <div id="cartView" style="display:flex; flex-direction:column; flex:1; overflow:hidden;">
+            <div id="cartItemsList" style="flex:1; overflow-y:auto; padding:14px 16px;"></div>
+            <div style="padding:14px 16px; border-top:1px solid #e2e8f0; background:#f8fafc;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 78px;">
+                    <span style="font-size:13px; color:#64748b; font-weight:600;">Товарів: <span id="drawerCount">0</span> шт</span>
+                    <span style="font-size:17px; font-weight:800; color:#0f172a;">Разом: <span id="drawerTotal" style="color:#16a34a;">0 грн</span></span>
+                </div>
+                <button type="button" onclick="goToCheckout()" style="width:100%; background:#16a34a; color:#fff; border:none; padding:13px; border-radius:10px; font-size:15px; font-weight:700; cursor:pointer;">→ Оформити замовлення</button>
+            </div>
+        </div>
+        <div id="checkoutView" style="display:none; flex:1; overflow-y:auto; padding:16px;">
+            <div style="background:#f8fafc; padding:12px; border-radius:10px; border:1px solid #e2e8f0; margin-bottom: 78px; display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:14px; font-weight:600; color:#475569;">До сплати (<span id="checkoutCount">0</span> шт):</span>
+                <span id="checkoutTotal" style="font-size:18px; font-weight:800; color:#16a34a;">0 грн</span>
+            </div>
+            <div class="form-group">
+                <label style="display:block; font-size:12px; font-weight:700; margin-bottom:4px; color:#334155;">Ім'я та прізвище отримувача</label>
+                <input type="text" id="custName" placeholder="Іван Петренко" required>
+            </div>
+            <div class="form-group">
+                <label style="display:block; font-size:12px; font-weight:700; margin-bottom:4px; color:#334155;">Номер телефону</label>
+                <input type="tel" id="custPhone" placeholder="+380..." required>
+            </div>
+            <div class="form-group">
+                <label style="display:block; font-size:12px; font-weight:700; margin-bottom:4px; color:#334155;">Служба доставки</label>
+                <select id="custDelivery">
+                    <option value="Нова Пошта (відділення / поштомат)">🚚 Нова Пошта (відділення / поштомат)</option>
+                    <option value="Укрпошта (відділення / індекс)">📮 Укрпошта (відділення / індекс)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label style="display:block; font-size:12px; font-weight:700; margin-bottom:4px; color:#334155;">Місто та № відділення / поштомату</label>
+                <input type="text" id="custCity" placeholder="м. Івано-Франківськ, відділення №1" required>
+            </div>
+            <div class="form-group">
+                <label style="display:block; font-size:12px; font-weight:700; margin-bottom:4px; color:#334155;">Спосіб оплати</label>
+                <select id="custPayment">
+                    <option value="Оплата при отриманні (Післяплата)">💵 Оплата при отриманні (Післяплата)</option>
+                </select>
+            </div>
+            <div style="display:flex; gap:8px; margin-top:16px;">
+                <button type="button" onclick="backToCart()" style="flex:1; background:#e2e8f0; color:#0f172a; border:none; padding:12px; border-radius:10px; font-weight:700; cursor:pointer;">← Назад</button>
+                <button type="button" id="confirmOrderBtn" onclick="submitOrder()" style="flex:2; background:#16a34a; color:#fff; border:none; padding:12px; border-radius:10px; font-size:15px; font-weight:700; cursor:pointer;">✅ Підтвердити</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="detailModal" onclick="if(event.target===this) closeModal('detailModal')">
+    <div class="modal-content" style="max-width: 520px; max-height: 92vh; overflow-y: auto;">
+        <div class="modal-header">
+            <h3 id="detailTitle" style="font-size:15px; line-height:1.3;"></h3>
+            <span class="close" onclick="closeModal('detailModal')">&times;</span>
+        </div>
+        <div style="text-align:center; margin-bottom: 78px; background:#fff; padding:8px; border-radius:10px; border:1px solid #e2e8f0;">
+            <img id="detailImg" src="" alt="" style="max-height:220px; max-width:100%; object-fit:contain;">
+            <div id="detailThumbs" style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin-top:8px;"></div>
+        </div>
+        <div id="detailVideoWrap" style="display:none; margin-bottom: 78px;">
+            <iframe id="detailVideo" width="100%" height="200" src="" frameborder="0" allowfullscreen style="border-radius:10px;"></iframe>
+        </div>
+        <div style="margin-bottom: 78px;">
+            <button type="button" id="toggleDescBtn" onclick="toggleDesc()" style="width:100%; background:#f1f5f9; border:1px solid #cbd5e1; padding:8px; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer; color:#0f172a;">📋 Характеристика / Опис ▾</button>
+            <div id="detailDesc" style="display:none; font-size:13px; color:#334155; line-height:1.55; padding:10px; background:#f8fafc; border:1px solid #e2e8f0; border-top:none; border-radius:0 0 8px 8px; white-space:pre-line;"></div>
+        </div>
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; border-top:1px solid #e2e8f0; padding-top:10px;">
+            <span id="detailPrice" style="font-size:20px; font-weight:800; color:#0f172a;"></span>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button id="detailRevBtn" style="background:#fef3c7; color:#92400e; border:1px solid #fcd34d; padding:8px 10px; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer;">⭐ Відгуки</button>
+                <button id="detailCartBtn" style="background:#0284c7; color:#fff; border:none; padding:8px 12px; border-radius:8px; font-size:12.5px; font-weight:700; cursor:pointer;">🛒 В кошик</button>
+                <button id="detailBuyBtn" style="background:#16a34a; color:#fff; border:none; padding:8px 12px; border-radius:8px; font-size:12.5px; font-weight:700; cursor:pointer;">⚡ Купити</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="reviewsModal" onclick="if(event.target===this) closeModal('reviewsModal')">
+    <div class="modal-content" style="max-width: 460px; max-height: 88vh; overflow-y: auto;">
+        <div class="modal-header">
+            <h3 id="revProdTitle" style="font-size:14px;">⭐ Відгуки покупців</h3>
+            <span class="close" onclick="closeModal('reviewsModal')">&times;</span>
+        </div>
+        <div id="reviewsList" style="margin-bottom: 78px; max-height:240px; overflow-y:auto;"></div>
+        <div style="border-top:1px solid #e2e8f0; padding-top:10px;">
+            <div style="font-size:13px; font-weight:700; margin-bottom:6px;">Залишити свій відгук:</div>
+            <input type="text" id="revAuthor" placeholder="Ваше ім'я" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:8px; margin-bottom:6px; font-size:13px;">
+            <select id="revStars" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:8px; margin-bottom:6px; font-size:13px;">
+                <option value="5">⭐⭐⭐⭐⭐ (5/5 — Відмінно)</option>
+                <option value="4">⭐⭐⭐⭐ (4/5 — Добре)</option>
+                <option value="3">⭐⭐⭐ (3/5 — Нормально)</option>
+            </select>
+            <textarea id="revText" rows="2" placeholder="Напишіть враження про товар..." style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:8px; margin-bottom:8px; font-size:13px;"></textarea>
+            <button onclick="saveReview()" class="submit-btn" style="padding:10px; font-size:14px;">Опублікувати відгук</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="warehouseInfoModal" onclick="if(event.target===this) closeModal('warehouseInfoModal')">
+    <div class="modal-content" style="max-width: 500px;">
+        <div class="modal-header">
+            <h3 style="font-size:16px;">🏭 Про склади та оплату доставки</h3>
+            <span class="close" onclick="closeModal('warehouseInfoModal')">&times;</span>
+        </div>
+        <p style="font-size:14px; line-height:1.65; margin-bottom: 78px; color:#1e293b;">
+            Щоб запропонувати вам найбільший вибір товарів за вигідними цінами, ми працюємо з кількома складами по Україні:<br><br>
+            ✅ <b>Замовлення з одного складу — одна доставка:</b> якщо всі обрані товари знаходяться на одному складі, ми відправимо їх <b>однією посилкою</b>, і ви оплатите доставку лише <b>один раз</b>.<br><br>
+            📦 <b>Замовлення з різних складів — окремі посилки:</b> якщо товари в кошику з різних складів, кожен склад відправляє свою частину напряму. У такому разі доставка кожної посилки оплачується <b>окремо</b> за тарифами пошти.<br><br>
+            💡 <i>Порада: скористайтеся фільтром складів поруч, щоб легко зібрати всі потрібні товари в одну посилку та зекономити на доставці.</i>
+        </p>
+        <button class="submit-btn" onclick="closeModal('warehouseInfoModal')">Зрозуміло, до покупок</button>
+    </div>
+</div>
+
+<div class="modal" id="deliveryModal" onclick="if(event.target===this) closeModal('deliveryModal')">
+    <div class="modal-content">
+        <div class="modal-header"><h3>🚚 Доставка та оплата</h3><span class="close" onclick="closeModal('deliveryModal')">&times;</span></div>
+        <p style="font-size:14px; line-height:1.6; color:#334155;">Відправляємо замовлення по всій Україні Новою Поштою (у відділення, поштомат або кур'єром) та Укрпоштою протягом 24 годин. Оплата при отриманні після огляду товару.</p>
+    </div>
+</div>
+<div class="modal" id="warrantyModal" onclick="if(event.target===this) closeModal('warrantyModal')">
+    <div class="modal-content">
+        <div class="modal-header"><h3>🛡️ Гарантія та повернення 14 днів</h3><span class="close" onclick="closeModal('warrantyModal')">&times;</span></div>
+        <p style="font-size:14px; line-height:1.6; color:#334155;">Ви маєте право обміняти або повернути товар належної якості протягом 14 днів з моменту отримання згідно із Законом України «Про захист прав споживачів».</p>
+    </div>
+</div>
+
+<div id="floatingCart" title="Відкрити кошик (можна перетягувати по екрану)" style="position:fixed; right:18px; bottom: 78px; width:62px; height:62px; border-radius:50%; background:transparent; color:#fff; display:flex; align-items:center; justify-content:center; cursor:grab; z-index:99999; user-select:none; touch-action:none;">
+    <div id="cartSeasonBg" style="position:absolute; inset:-6px; pointer-events:none; display:flex; align-items:center; justify-content:center;"></div>
+    <div id="cartSeasonHat" style="position:absolute; top:-14px; left:-4px; width:32px; height:26px; pointer-events:none; filter:drop-shadow(0 2px 3px rgba(0,0,0,0.3)); z-index:3;"></div>
+    <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="pointer-events:none; position:relative; z-index:2; filter:drop-shadow(0 1px 2px rgba(0,0,0,0.35));">
+        <circle cx="9" cy="21" r="1.5" fill="#ffffff"></circle>
+        <circle cx="19" cy="21" r="1.5" fill="#ffffff"></circle>
+        <path d="M2.5 3h3l2.4 11.2a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 1.9-1.4L22 7H6.2"></path>
+    </svg>
+    <span id="sticky-cart-count" style="position:absolute; top:-3px; right:-3px; background:#ef4444; color:#fff; font-size:11px; font-weight:800; min-width:20px; height:20px; border-radius:10px; display:flex; align-items:center; justify-content:center; padding:0 4px; border:2px solid #fff; z-index:4;">0</span>
+</div>
